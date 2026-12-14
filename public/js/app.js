@@ -81,7 +81,7 @@ const prefDark = () => window.matchMedia && matchMedia("(prefers-color-scheme: d
 function applyTheme(t) {
   document.documentElement.dataset.theme = t; LS.set("tin_theme", t);
   const b = $("#themeBtn"); if (b) b.innerHTML = t === "dark" ? I.sun : I.moon;
-  const m = $('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#0E1420" : "#F5F6F8";
+  const m = $('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#1C1916" : "#F5F1E8";
 }
 applyTheme(LS.get("tin_theme", "light"));
 
@@ -92,11 +92,11 @@ document.getElementById("app").innerHTML = `
 <div class="app">
   <aside class="side">
     <a class="brand" href="#acasa">${markImg("mark")}<span><b>${esc(C.appName)}</b><small>Concursul Biblic 2027</small></span></a>
-    <nav class="nav" id="nav"></nav>
+    <nav class="nav" id="nav" aria-label="Navigare principală"></nav>
     <div class="side-foot">${wordmark()}<br>© ${C.year} ${esc(C.author)}<br><span class="sf-n">Platformă personală, neafiliată cu organizatorii oficiali.</span></div>
   </aside>
   <div class="main"><header class="top" id="top"></header><main id="content"></main></div>
-  <nav class="tabbar" id="tabbar">
+  <nav class="tabbar" id="tabbar" aria-label="Navigare pe mobil">
     <a href="#acasa" data-t="home">${I.home}Acasă</a>
     <a href="#teste" data-t="tests">${I.grid}Teste</a>
     <a href="#ghid" data-t="ghid">${I.book}Ghid</a>
@@ -134,13 +134,14 @@ function renderNav(active) {
   const t = {home: "home", tests: "tests", board: "board", about: "about", memo: "memo", ghid: "ghid"}[active] || (CAT[active] ? "tests" : "");
   $$("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.t === t));
 }
-function topbar({back, title, sub}) {
+function topbar({back, title, sub, home = false}) {
   $("#top").innerHTML = `
     ${back ? `<button class="ib nav-back" id="backBtn" aria-label="Înapoi">${I.back}</button>` : ""}
-    <div style="min-width:0">${title ? `<div class="ttl">${title}</div>` : ""}${sub ? `<div class="sub">${sub}</div>` : ""}</div>
+    ${home ? `<a class="home-brand" href="#acasa"><span class="home-brand-mark" aria-hidden="true"></span><span><b>${esc(C.appName)}</b><small>${esc(C.church)}</small></span></a>
+      <nav class="home-nav" aria-label="Navigare principală"><a href="#teste">Teste</a><a href="#ghid">Ghid de studiu</a><a href="#memorare">Memorare</a><a href="#clasament">Clasament</a></nav>` : `<div style="min-width:0">${title ? `<div class="ttl">${title}</div>` : ""}${sub ? `<div class="sub">${sub}</div>` : ""}</div>`}
     <span class="sp"></span>
-    <button class="ib mob-only" id="menuBtn" aria-label="Meniu">${sv('<path d="M4 7h16M4 12h16M4 17h16"/>', 2)}</button>
-    <button class="ib" id="themeBtn" aria-label="Schimbă tema">${document.documentElement.dataset.theme === "dark" ? I.sun : I.moon}</button>`;
+    <button class="ib" id="themeBtn" aria-label="Schimbă tema">${document.documentElement.dataset.theme === "dark" ? I.sun : I.moon}</button>
+    <button class="ib ${home ? "home-menu" : "mob-only"}" id="menuBtn" aria-label="Meniu">${sv('<path d="M4 7h16M4 12h16M4 17h16"/>', 2)}</button>`;
   if (back) $("#backBtn").onclick = typeof back === "function" ? back : () => go(back);
   $("#menuBtn").onclick = openMenu;
   $("#themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
@@ -224,40 +225,56 @@ function verseOfDay() {
 
 /* ---------- Dashboard ---------- */
 function pageHome() {
-  renderNav("home"); topbar({});
+  document.body.classList.add("home-view");
+  renderNav("home"); topbar({home: true});
   const h = hist(), cur = LS.get("tin_cur", null), pc = prefCat();
   const keys = Object.keys(h).filter(k => !k.includes(":v")), vkeys = Object.keys(h).filter(k => k.includes(":v"));
   const avg = keys.length ? Math.round(keys.reduce((a, k) => a + h[k].best, 0) / keys.length) : 0;
   const best = keys.length ? Math.max(...keys.map(k => h[k].best)) : 0;
   const first = S.name ? S.name.split(" ")[0] : "";
-  const date = new Date().toLocaleDateString("ro-RO", {weekday: "long", day: "numeric", month: "long"});
-  // hero
   let hero;
   const curParts = cur && cur.key ? cur.key.split(":") : null;
   if (curParts && CAT[curParts[0]] && (cur.ans || []).some(x => x != null)) {
     const c = CAT[curParts[0]], isV = curParts[1].startsWith("v"), n = +curParts[1].replace("v", "");
     const ses = isV ? makeVerseSession(c.id, n) : makeSession(c.id, n), cnt = countItems(ses.items, cur.ans || []);
     const ttl = isV ? VERSE_MODES.find(m => m.k === n).name : `Testul ${n} · ${ses.T.title}`;
-    hero = `<div class="eyebrow">Continuă de unde ai rămas</div><h2>${esc(ttl)}</h2><p>${esc(c.name)} · ${cur.practice ? "mod antrenament" : "mod concurs"}</p>
+    hero = `<div class="eyebrow">Continuă de unde ai rămas</div><h1 id="home-title" class="home-title compact">${esc(ttl)}</h1><p>${esc(c.name)} · ${cur.practice ? "mod antrenament" : "mod concurs"}</p>
       <div class="hp"><span class="tr"><i style="width:${cnt.done / cnt.total * 100}%"></i></span><span>${cnt.done} din ${cnt.total}</span></div>
       <div class="acts"><a class="btn white lg" href="${isV ? `#v-${c.id}-${n}` : `#t-${c.id}-${n}`}">${I.play}Continuă</a><a class="btn light lg" href="#c-${c.id}">Vezi categoria</a></div>`;
   } else if (pc) {
     const c = CAT[pc], t = testsFor(pc).find(t => !h[`${pc}:${t.n}`]) || testsFor(pc)[0];
-    hero = `<div class="eyebrow">Următorul pas</div><h2>Testul ${t.n} · ${esc(t.seg >= 0 ? SEGS[t.seg].label : "Recapitulare generală")}</h2><p>${esc(c.name)} · 31 de întrebări în formatul concursului, cu corectură și referințe biblice.</p>
+    hero = `<div class="eyebrow">Următorul pas</div><h1 id="home-title" class="home-title compact">Testul ${t.n} · ${esc(t.seg >= 0 ? SEGS[t.seg].label : "Recapitulare generală")}</h1><p>${esc(c.name)} · 31 de întrebări în formatul concursului, cu corectură și referințe biblice.</p>
       <div class="hp"><span class="tr"><i style="width:${doneIn(h, c) / c.tests * 100}%"></i></span><span>${doneIn(h, c)} din ${c.tests} teste</span></div>
       <div class="acts"><button class="btn white lg" id="heroGo">${I.play}Începe testul</button><a class="btn light lg" href="#c-${c.id}">Toate testele categoriei</a></div>`;
     setTimeout(() => { const b = $("#heroGo"); if (b) b.onclick = () => startFlow(pc, t.n); });
   } else {
-    hero = `<div class="eyebrow">Concursul Biblic 2027</div><h2>Pregătește-te pentru Talantul în Negoț</h2><p>Teste în formatul concursului, pe categorii de vârstă, după bibliografia oficială. Vezi unde ai greșit, cu referința biblică, și urcă în clasament.</p>
-      <div class="acts"><a class="btn white lg" href="#teste">${I.grid}Alege un test</a><a class="btn light lg" href="#despre">Cum funcționează</a></div>`;
+    hero = `<div class="eyebrow">Concursul Biblic · Ediția 2027</div><h1 id="home-title" class="home-title">Talantul <em>în Negoț</em></h1><p>Pregătește-te pentru concurs cu ${TOTAL} de teste biblice, un ghid capitol cu capitol și exerciții de memorare.</p>
+      <div class="acts"><a class="btn white lg" href="#teste">Alege un test ${I.next}</a><a class="btn light lg" href="#despre">Cum funcționează</a></div>`;
   }
   const recCat = pc || "c45", rc = CAT[recCat];
   const recs = testsFor(recCat).filter(t => !h[`${recCat}:${t.n}`]).slice(0, 2);
   const vd = verseOfDay();
-  content.innerHTML = `<div class="page fade">
-    <div class="hello"><div class="hello-me"><a href="#profil" class="me-av" title="Profilul meu">${avHtml(myAv(), "lg")}</a><div><div class="eyebrow">${esc(C.church)}</div><h1 style="margin-top:6px">${first ? `Bună, ${esc(first)}` : "Bine ai venit"}</h1></div></div><div class="date">${esc(date.charAt(0).toUpperCase() + date.slice(1))}${(e => e ? `<br><a href="#despre" class="next-et">${esc(e.n)}: ${esc(fmtD(e.d).replace(/^[^,]+, /, ""))} · ${daysTo(e.d) === 0 ? "azi" : `în ${daysTo(e.d)} zile`}</a>` : "")(nextEtapa())}</div></div>
-    <section class="hero">${ART}<div class="art2"></div><div style="position:relative">${hero}</div></section>
-    <div class="grid g4 stats" style="margin-top:16px">
+  const quickLinks = [
+    ["#teste", I.grid, "Teste biblice", `${TOTAL} de teste · ${CATS.length} categorii de vârstă`],
+    ["#ghid", I.book, "Ghid de studiu", "Rezumat, personaje și notițe pe capitol"],
+    ["#memorare", I.quote, "Memorare", "Apocalipsa 1–5, verset cu verset"]
+  ];
+  const newsKey = "tin_news_set2";
+  content.innerHTML = `<div class="page home-page">
+    <section class="hero home-hero" aria-labelledby="home-title">
+      <div class="home-hero-copy">${hero}</div>
+      <div class="home-hero-art" aria-hidden="true">
+        <img src="/img/study-hero.webp" width="1120" height="1400" fetchpriority="high" alt="">
+        <div class="home-hero-frame"></div>
+        <div class="home-hero-scene" data-home-scene></div>
+      </div>
+    </section>
+    <nav class="home-quick" aria-label="Resurse de pregătire">
+      ${quickLinks.map(([href, icon, title, sub]) => `<a href="${href}"><span class="home-quick-icon" aria-hidden="true">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="home-quick-arrow" aria-hidden="true">${I.next}</span></a>`).join("")}
+    </nav>
+    ${LS.get(newsKey, false) ? "" : `<div class="home-news"><span><b>Teste noi în bibliotecă.</b> Explorează Setul 2, cu testele 21–35.</span><a id="homeNewsGo" href="${pc ? `#c-${pc}` : "#teste"}">Vezi testele ${I.next}</a><button type="button" class="ib" id="homeNewsClose" aria-label="Închide anunțul">${I.x}</button></div>`}
+    <div class="sec-h home-progress"><div><h2>Progresul tău</h2>${first ? `<p>Bună, ${esc(first)}!</p>` : ""}</div><a href="#profil" class="home-profile" title="Profilul meu">${avHtml(myAv())}<span>Profilul meu</span></a></div>
+    <div class="grid g4 stats">
       <div class="card stat"><div class="k">${I.check}Teste finalizate</div><b>${keys.length}</b><small>din ${TOTAL}</small></div>
       <div class="card stat"><div class="k">${I.chart}Media ta</div><b>${keys.length ? avg : "–"}</b><small>puncte din 100</small></div>
       <div class="card stat"><div class="k">${I.star}Cel mai bun scor</div><b>${keys.length ? best : "–"}</b><small>puncte</small></div>
@@ -293,6 +310,11 @@ function pageHome() {
   </div>`;
   bindCards(content); bindInstall(); loadPodiumMini($("#podium"));
   $("#recGo").onclick = startRecap; bindQotd();
+  $("#homeNewsClose")?.addEventListener("click", e => { LS.set(newsKey, true); e.currentTarget.closest(".home-news").remove(); });
+  $("#homeNewsGo")?.addEventListener("click", () => {
+    LS.set(newsKey, true);
+    if (pc) requestAnimationFrame(() => $("#set2")?.scrollIntoView({block: "start"}));
+  });
 }
 
 /* ---------- Bibliotecă ---------- */
@@ -2293,6 +2315,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* ---------- Router ---------- */
 function route() {
   const h = CUR || "#acasa";
+  document.body.classList.remove("home-view");
   clearInterval(S.timer); $$(".scrim").forEach(e => e.remove());
   vStop();
   if (!/^#([tv]-|m-\d|mm-|qz|prezentare-joc)/.test(h)) document.body.classList.remove("testing");
@@ -2336,27 +2359,6 @@ window.addEventListener("popstate", fromUrl);
 window.addEventListener("hashchange", fromUrl);
 window.addEventListener("online", flushQueue);
 route(); flushQueue();
-
-/* ---------- Anunț: teste noi (se arată o singură dată) ---------- */
-setTimeout(() => {
-  const KEY = "tin_news_set2";
-  if (LS.get(KEY, false) || document.body.classList.contains("testing") || /^#(t-|v-|m-|mm-|r-|rezultat|m-rezultat|share)/.test(location.hash)) return;
-  LS.set(KEY, true);
-  const pc = prefCat(), dest = pc ? `#c-${pc}` : "#teste";
-  const sh = sheet(`<div style="text-align:center">
-    <div style="font-size:44px;line-height:1">🎉</div>
-    <div class="eyebrow" style="margin-top:12px">Noutate</div>
-    <h2 style="margin:6px 0 10px">Au apărut teste noi!</h2>
-    <p class="lead" style="margin:0 0 6px">Fiecare categorie are acum <b>35 de teste</b>. Testele <b>21–35</b> („Setul 2”) au întrebări noi din 1 și 2 Samuel și din cartea categoriei tale.</p>
-    <p style="margin:0 0 20px;color:var(--text-2);font-size:14px">Testele 1–20 au rămas la fel, iar scorurile tale nu s-au pierdut.</p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <button class="btn primary" id="newGo">Încearcă testele noi</button>
-      <button class="btn" id="newLater">Mai târziu</button>
-    </div></div>`, {center: true});
-  $("#newLater").onclick = sh.close;
-  $("#newGo").onclick = () => { sh.close(); go(dest);
-    if (pc) setTimeout(() => { const el = document.getElementById("set2"); if (el) el.scrollIntoView({behavior: "smooth", block: "start"}); }, 450); };
-}, 900);
 
 /* ---------- Aplicație instalabilă + actualizare automată ---------- */
 if ("serviceWorker" in navigator && !EMBED && location.protocol === "https:") {
