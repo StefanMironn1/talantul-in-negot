@@ -20,6 +20,45 @@ const tile = (c, cls = "") => categorySeal(c, cls);
 function shade(hex) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.round(v * .72)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 
 /* ---------- Supabase (clasament) ---------- */
+const RANK_TTL = { get_leaderboard: 30000, get_podium: 40000, get_test_top: 20000 };
+const RANK_CACHE_LIMIT = 32;
+const rankCache = new Map();
+const rankInFlight = new Map();
+
+function saveRankRead(key, read, value) {
+  const now = Date.now();
+  for (const [id, cached] of rankCache) if (cached.expires <= now) rankCache.delete(id);
+  rankCache.set(key, { ...read, value, expires: now + RANK_TTL[read.rpc] });
+  if (rankCache.size > RANK_CACHE_LIMIT) rankCache.delete(rankCache.keys().next().value);
+}
+
+function readRank(rpc, params, cat, test) {
+  const key = JSON.stringify([rpc, params]);
+  const cached = rankCache.get(key);
+  if (cached?.expires > Date.now()) return Promise.resolve(cached.value);
+  const pending = rankInFlight.get(key);
+  if (pending) return pending.promise;
+
+  const read = { rpc, cat, test };
+  read.promise = API.rpc(rpc, params).then(value => {
+    if (rankInFlight.get(key) === read) saveRankRead(key, { rpc, cat, test }, value);
+    return value;
+  }).finally(() => {
+    if (rankInFlight.get(key) === read) rankInFlight.delete(key);
+  });
+  rankInFlight.set(key, read);
+  return read.promise;
+}
+
+function invalidateRankReads(cat, test) {
+  for (const reads of [rankCache, rankInFlight]) {
+    for (const [key, read] of reads) {
+      const affected = read.rpc === 'get_podium' || (read.cat === cat && (read.test == null || read.test === test));
+      if (affected) reads.delete(key);
+    }
+  }
+}
+
 const API = {
   async rpc(fn, body) {
     const r = await fetch(`${C.supabaseUrl}/rest/v1/rpc/${fn}`, {method: "POST",
@@ -27,10 +66,14 @@ const API = {
     if (!r.ok) { let m = ""; try { m = (await r.json()).message; } catch (e) {} throw new Error(m || ("HTTP " + r.status)); }
     return r.json();
   },
-  submit: o => API.rpc("submit_result", {p_name: o.name, p_cat: o.cat, p_test: o.n, p_score: o.score, p_secs: o.secs, p_grp: o.grp || null}),
-  board: (cat, grp) => API.rpc("get_leaderboard", {p_cat: cat, p_limit: 100, p_grp: grp || null}),
-  podium: () => API.rpc("get_podium"),
-  testTop: (cat, n) => API.rpc("get_test_top", {p_cat: cat, p_test: n})
+  async submit(o) {
+    const result = await API.rpc("submit_result", {p_name: o.name, p_cat: o.cat, p_test: o.n, p_score: o.score, p_secs: o.secs, p_grp: o.grp || null});
+    invalidateRankReads(o.cat, o.n);
+    return result;
+  },
+  board: (cat, grp) => readRank("get_leaderboard", {p_cat: cat, p_limit: 100, p_grp: grp || null}, cat),
+  podium: () => readRank("get_podium"),
+  testTop: (cat, n) => readRank("get_test_top", {p_cat: cat, p_test: n}, cat, n)
 };
 async function flushQueue() {
   const q = LS.get("tin_queue", []); if (!q.length) return;
@@ -415,50 +458,135 @@ function pageCat(id, tab) {
 }
 
 /* ---------- Clasament ---------- */
-function rankRow(r, full) {
-  const me = S.name && nameKey(S.name) === nameKey(r.name);
-  return `<div class="row ${me ? "me" : ""}"><span class="rank r${r.pos}">${r.pos}</span>${avPh(r.name)}
-    <span class="grow"><div class="t">${esc(r.name)}${me ? ' <span class="tag navy" style="height:20px;margin-left:4px">tu</span>' : ""}</div><div class="d">${r.tests} ${r.tests == 1 ? "test" : "teste"}${full && r.avg_score != null ? ` · media ${Number(r.avg_score).toLocaleString("ro-RO")}` : ""}</div></span>
-    <span class="pts">${r.total} p</span></div>`;
+const rankNumber = new Intl.NumberFormat("ro-RO", {maximumFractionDigits: 2});
+const currentRankPlayer = row => Boolean(S.name && nameKey(S.name) === nameKey(row.name));
+const rankPosition = row => Math.max(0, Math.trunc(Number(row.pos))) || "–";
+const rankTestCount = row => `${rankNumber.format(Number(row.tests) || 0)} ${Number(row.tests) === 1 ? "test" : "teste"}`;
+
+function rankRow(row, full = false) {
+  const me = currentRankPlayer(row);
+  const pos = rankPosition(row);
+  return `<li class="board-row${me ? " board-self" : ""}">
+    <span class="board-row-rank"><span class="visually-hidden">Locul </span>${pos}</span>
+    <div class="board-row-player"><strong>${esc(row.name)}</strong>${me ? '<span class="board-you">Tu</span>' : ""}
+      <small>${rankTestCount(row)}${full && row.avg_score != null ? ` · media ${rankNumber.format(row.avg_score)}` : ""}</small></div>
+    <span class="board-row-points">${rankNumber.format(row.total)} <small aria-hidden="true">p</small><span class="visually-hidden">puncte</span></span>
+  </li>`;
 }
 const errBox = `<div class="card empty">Clasamentul nu se poate încărca acum. Verifică conexiunea la internet.</div>`;
-async function loadPodiumMini(el) {
-  try {
-    const rows = await API.podium(), by = {}; rows.forEach(r => (by[r.cat] = by[r.cat] || []).push(r));
-    const list = CATS.filter(c => by[c.id]).slice(0, 3);
-    if (!list.length) { el.innerHTML = `<div class="card empty">Clasamentul este încă gol.<br>Fă un test, scrie-ți numele și fii primul.</div>`; return; }
-    el.innerHTML = `<div class="card">${list.map(c => `<a class="row" href="#clasament-${c.id}"><span class="dot" style="background:${c.color};margin:0"></span><span class="grow"><div class="t">${esc(c.name)}</div><div class="d">${esc(by[c.id][0].name)} conduce cu ${by[c.id][0].total} p</div></span><span class="chev">${I.chev}</span></a>`).join("")}</div>`;
-  } catch (e) { el.innerHTML = errBox; }
+const activeBoardLoads = new WeakMap();
+const boardLoading = '<p class="board-message" role="status">Se încarcă clasamentul…</p>';
+const boardLoadError = `<div class="board-message" role="status"><p>Clasamentul nu s-a putut încărca. Verifică dacă ești conectat la internet.</p>
+  <button type="button" class="btn" data-board-retry>Reîncearcă ${I.redo}</button></div>`;
+
+function boardPodium(rows) {
+  const podium = rows.slice(0, 3).map((row, index) => {
+    const pos = rankPosition(row);
+    const me = currentRankPlayer(row);
+    return `<li class="board-place board-slot-${index + 1} board-metal-${pos}${me ? " board-self" : ""}">
+      <div class="board-place-name"><strong>${esc(row.name)}</strong>${me ? '<span class="board-you">Tu</span>' : ""}</div>
+      <div class="board-place-score">${rankNumber.format(row.total)} <small aria-hidden="true">p</small><span class="visually-hidden">puncte</span></div>
+      <span class="board-place-tests">${rankTestCount(row)}</span>
+      <div class="board-plinth"><span class="board-medal"><span class="visually-hidden">Locul </span>${pos}</span></div>
+    </li>`;
+  }).join("");
+  return `<section class="board-stage" aria-label="Podium"><ol class="board-podium" role="list">${podium}</ol></section>`;
 }
+
+function boardOwnPosition(rows) {
+  const own = rows.find(currentRankPlayer);
+  if (!own) return "";
+  return `<div class="board-personal"><span>${I.trophy} Locul tău</span><strong>${rankPosition(own)}</strong>
+    <span>${rankNumber.format(own.total)} puncte · ${rankTestCount(own)}</span></div>`;
+}
+
+function boardError(el, retry) {
+  el.removeAttribute("aria-busy");
+  el.innerHTML = boardLoadError;
+  $("[data-board-retry]", el).onclick = retry;
+}
+
 async function loadBoard(el, cat) {
-  el.innerHTML = `<div class="card"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
+  if (!el) return;
+  const group = myGrp();
+  const groupOnly = Boolean(group && LS.get("tin_bgrp", false));
+  const refocus = el.contains(document.activeElement) && document.activeElement?.dataset.g != null;
+  const version = {};
+  activeBoardLoads.set(el, version);
+  const stillCurrent = () => el.isConnected && activeBoardLoads.get(el) === version;
+
+  const toggles = group ? `<div class="board-group" role="group" aria-label="Grupă">
+    <button class="btn" type="button" data-g="0" aria-pressed="${!groupOnly}">Toți</button>
+    <button class="btn" type="button" data-g="1" aria-pressed="${groupOnly}">Doar ${esc(group)}</button></div>` : "";
+  el.innerHTML = `${toggles}<div class="board-results" aria-busy="true">${boardLoading}</div>`;
+  const results = $(".board-results", el);
+  const scopeButtons = $$(".board-group button", el);
+  for (const button of scopeButtons) button.onclick = () => {
+    if (button.getAttribute("aria-pressed") === "true") return;
+    LS.set("tin_bgrp", button.dataset.g === "1");
+    loadBoard(el, cat);
+  };
+  if (refocus) scopeButtons.find(button => button.getAttribute("aria-pressed") === "true")?.focus({preventScroll: true});
+
   try {
-    const gOnly = LS.get("tin_bgrp", false) && myGrp(), rows = await API.board(cat, gOnly ? myGrp() : null);
-    const tg = myGrp() ? `<div class="seg" id="bgt" style="margin-bottom:16px"><button data-g="0" class="${gOnly ? "" : "on"}">Toți</button><button data-g="1" class="${gOnly ? "on" : ""}">Doar ${esc(myGrp())}</button></div>` : "";
-    const bindT = () => $$("#bgt button", el).forEach(b => b.onclick = () => { LS.set("tin_bgrp", b.dataset.g === "1"); loadBoard(el, cat); });
-    if (!rows.length) { el.innerHTML = tg + `<div class="card empty">${gOnly ? `Nimeni din ${esc(myGrp())} în această categorie deocamdată.` : "Nimeni în această categorie deocamdată. Fii primul!"}</div>`; bindT(); return; }
-    const pod = [rows[1], rows[0], rows[2]].map((r, i) => r ? `<div class="card pod p${r.pos}"><div class="pl">${r.pos}</div>${avPh(r.name)}<div class="n">${esc(r.name)}</div><div class="s">${r.total} p</div><div class="x">${r.tests} ${r.tests == 1 ? "test" : "teste"}</div></div>` : `<div></div>`).join("");
-    el.innerHTML = tg + `<div class="podium">${pod}</div>${rows.length > 3 ? `<div class="card">${rows.slice(3).map(r => rankRow(r, true)).join("")}</div>` : ""}
-      <p class="note">Punctele sunt suma celor mai bune scoruri ale tale la fiecare test din categorie. Cu cât faci mai multe teste și le iei mai bine, cu atât urci.</p>`; bindT();
-  } catch (e) { el.innerHTML = errBox; }
+    const rows = await API.board(cat, groupOnly ? group : null);
+    if (!stillCurrent()) return;
+    results.removeAttribute("aria-busy");
+    if (!rows.length) {
+      results.innerHTML = `<div class="board-message" role="status"><p>${groupOnly ? `Grupa ${esc(group)} nu are încă scoruri în această categorie.` : "Categoria nu are încă scoruri."}</p>
+        <a class="btn primary" href="#c-${cat}">Alege un test ${I.next}</a></div>`;
+      return;
+    }
+    results.innerHTML = boardOwnPosition(rows) + boardPodium(rows) + (rows.length > 3
+      ? `<section class="board-standings" aria-labelledby="board-standings-title"><div class="board-list-head"><h2 id="board-standings-title">Locurile următoare</h2><span>Puncte</span></div>
+        <ol class="board-rows" start="4" role="list">${rows.slice(3).map(row => rankRow(row, true)).join("")}</ol></section>` : "");
+  } catch (e) {
+    if (stillCurrent()) boardError(results, () => loadBoard(el, cat));
+  }
 }
+
 async function loadAllBoards(el) {
-  el.innerHTML = `<div class="card"><div class="skel"></div><div class="skel"></div></div>`;
+  if (!el) return;
+  const version = {};
+  activeBoardLoads.set(el, version);
+  const stillCurrent = () => el.isConnected && activeBoardLoads.get(el) === version;
+  el.setAttribute("aria-busy", "true");
+  el.innerHTML = boardLoading;
   try {
-    const rows = await API.podium(), by = {}; rows.forEach(r => (by[r.cat] = by[r.cat] || []).push(r));
-    el.innerHTML = `<div class="grid g2">${CATS.map(c => `<div class="card"><a class="row" href="#clasament-${c.id}">${tile(c, "s")}<span class="grow t">${esc(c.name)}</span><span class="chev">${I.chev}</span></a>
-      ${(by[c.id] || []).map(r => rankRow(r)).join("") || `<div class="row"><span class="grow d">Încă nimeni. Fii primul!</span></div>`}</div>`).join("")}</div>`;
-  } catch (e) { el.innerHTML = errBox; }
+    const rows = await API.podium();
+    if (!stillCurrent()) return;
+    const byCategory = new Map(CATS.map(cat => [cat.id, []]));
+    rows.forEach(row => byCategory.get(row.cat)?.push(row));
+    el.removeAttribute("aria-busy");
+    el.innerHTML = `<div class="board-index">${CATS.map(cat => {
+      const ranked = byCategory.get(cat.id);
+      return `<section class="board-index-category" aria-labelledby="board-name-${cat.id}">
+        <h2 id="board-name-${cat.id}"><a class="board-category-link" href="#clasament-${cat.id}">${esc(cat.name)} ${I.next}</a></h2>
+        ${ranked.length ? `<ol class="board-rows" role="list">${ranked.map(row => rankRow(row)).join("")}</ol>`
+          : '<p class="board-index-empty">Categoria nu are încă scoruri.</p>'}</section>`;
+    }).join("")}</div>`;
+  } catch (e) {
+    if (stillCurrent()) boardError(el, () => loadAllBoards(el));
+  }
 }
+
 function pageBoard(cat) {
   renderNav("board"); topbar({title: "Clasament", sub: cat ? esc(CAT[cat].name) : ""});
-  content.innerHTML = `<div class="page fade">
-    <div class="hello"><div><div class="eyebrow">Clasament</div><h1 style="margin-top:6px">${cat ? esc(CAT[cat].name) : "Toate categoriile"}</h1><p class="lead">Pentru fiecare test se păstrează cel mai bun scor. Locul se stabilește după suma lor.</p></div></div>
-    <div class="chips" id="bchips"><button class="${!cat ? "on" : ""}" data-c="">Toate</button>${CATS.map(c => `<button class="${cat === c.id ? "on" : ""}" data-c="${c.id}">${esc(c.short)}</button>`).join("")}</div>
-    <div id="bbody" style="margin-top:20px"></div>${foot()}</div>`;
-  $$("#bchips button").forEach(b => b.onclick = () => go(b.dataset.c ? `#clasament-${b.dataset.c}` : "#clasament", true));
-  const on = $("#bchips .on"); on && on.scrollIntoView({inline: "center", block: "nearest"});
-  if (cat) loadBoard($("#bbody"), cat); else loadAllBoards($("#bbody"));
+  content.innerHTML = `<div class="page board-page">
+    <header class="board-heading"><div><h1>Clasament</h1><p class="lead">Clasarea ține cont de suma celor mai bune scoruri la testele parcurse în fiecare categorie.</p></div>
+      <div class="board-category-filter"><label for="board-category">Categoria de vârstă</label><select class="field" id="board-category">
+        <option value=""${cat ? "" : " selected"}>Toate categoriile</option>
+        ${CATS.map(category => `<option value="${category.id}"${cat === category.id ? " selected" : ""}>${esc(category.name)}</option>`).join("")}</select></div></header>
+    ${cat ? `<h2 class="board-category-title">${esc(CAT[cat].name)}</h2>` : ""}
+    <div id="bbody" class="board-body"></div>${foot()}</div>`;
+  $("#board-category").onchange = event => {
+    const focused = event.currentTarget === document.activeElement;
+    const chosen = event.currentTarget.value;
+    go(chosen ? `#clasament-${chosen}` : "#clasament", true);
+    if (focused) $("#board-category")?.focus({preventScroll: true});
+  };
+  if (cat) loadBoard($("#bbody"), cat);
+  else loadAllBoards($("#bbody"));
 }
 
 /* ---------- Despre + instalare ---------- */
