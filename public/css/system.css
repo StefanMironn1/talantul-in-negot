@@ -122,6 +122,7 @@ html[data-theme="dark"] .site-brand .mark { background: var(--cream); border-rad
 .site-nav a { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; color: var(--text-2); font-size: 13px; font-weight: 600; }
 .site-nav a:is(:hover, [aria-current]) { color: var(--text); }
 .site-nav a[aria-current]::after { position: absolute; content: ""; inset: auto 0 6px; height: 2px; background: var(--gold); }
+body.testing .site-nav { visibility: hidden; }
 .top .site-controls .ib, .top .site-heading .ib { min-width: 44px; width: 44px; height: 44px; border: 0; border-radius: var(--r-s); color: var(--text); }
 .site-controls .ib svg { width: 20px; height: 20px; }
 .theme-menu { position: relative; }
@@ -160,6 +161,7 @@ html[data-theme="dark"] .site-brand .mark { background: var(--cream); border-rad
 .tab-icon { display: grid; place-items: center; }
 .tab-icon svg { width: 20px; height: 20px; }
 .scrim { background: var(--shade-dim); }
+.foot a { text-decoration: underline; text-underline-offset: .15em; }
 
 @media (max-width: 860px) {
   :root { --top-height: 58px; --gutter: clamp(17px, 4.9vw, 36px); }

@@ -7,7 +7,7 @@ const FONTS = [
   "fonts/instrument-serif-latin-400-italic.woff2", "fonts/instrument-serif-latin-ext-400-italic.woff2"
 ];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll([...CORE, ...FONTS])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll([...CORE, ...FONTS, "css/journey-test.css"])).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()

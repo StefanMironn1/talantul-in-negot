@@ -503,6 +503,7 @@ function pageAbout() {
 
 /* ---------- Începerea testului ---------- */
 const curKey = (cat, n, v) => `${cat}:${v ? "v" + n : n}`;
+const newAttempt = () => window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 function startFlow(catId, n, verse) {
   const c = CAT[catId], cur = LS.get("tin_cur", null), key = curKey(catId, n, verse);
   LS.set("tin_cat", catId);
@@ -510,30 +511,32 @@ function startFlow(catId, n, verse) {
   const title = verse ? VERSE_MODES.find(m => m.k === n).name : `Testul ${n}`;
   let mode = LS.get("tin_mode", "concurs");
   const sh = sheet(`
-    <div style="display:flex;gap:14px;align-items:center">${tile(c)}<div><h3>${esc(title)}</h3><div class="muted" style="font-size:14px">${esc(c.name)} · ${verse ? "10 întrebări" : "31 de itemi · 100 de puncte"}</div></div></div>
+    <div class="trial-dialog-title"><span class="trial-dialog-mark" aria-hidden="true">${I.book}</span><div><h3>${esc(title)}</h3><div class="muted">${esc(c.name)} · ${verse ? "10 întrebări" : "31 de itemi · 100 de puncte"}</div></div></div>
     ${verse ? `<p class="muted" style="font-size:14.5px;margin:18px 0 0">Antrenamentul de versete nu intră în clasament. După fiecare răspuns poți verifica pe loc.</p>` : `
     <label class="lbl" for="nm">Numele și prenumele</label>
     <input class="field" id="nm" maxlength="40" autocomplete="name" placeholder="ex. Maria Popescu" value="${esc(S.name)}">
     <div class="note" style="margin:8px 0 0">Apare în clasament. Scrie-l la fel de fiecare dată, ca să ți se adune punctele; lasă gol dacă nu vrei să apari.</div>
     ${grpField()}
-    <div class="lbl">Mod de lucru</div>
-    <label class="opt-row ${mode === "concurs" ? "on" : ""}"><input type="radio" name="md" value="concurs" ${mode === "concurs" ? "checked" : ""}><div><b>Concurs</b><span>60 de minute, răspunsurile se văd la final.</span></div></label>
-    <label class="opt-row ${mode === "antrenament" ? "on" : ""}"><input type="radio" name="md" value="antrenament" ${mode === "antrenament" ? "checked" : ""}><div><b>Antrenament</b><span>Verifici fiecare răspuns pe loc, fără cronometru.</span></div></label>`}
-    <div class="acts">${resume ? `<button class="btn" id="rs">Continuă</button><button class="btn primary" id="go">Începe din nou</button>` : `<button class="btn" id="cn">Anulează</button><button class="btn primary" id="go">Începe</button>`}</div>
+    <fieldset class="trial-mode"><legend class="lbl">Mod de lucru</legend>
+      <label class="opt-row ${mode === "concurs" ? "on" : ""}"><input type="radio" name="md" value="concurs" ${mode === "concurs" ? "checked" : ""}><div><b>Concurs</b><span>60 de minute, răspunsurile se văd la final.</span></div></label>
+      <label class="opt-row ${mode === "antrenament" ? "on" : ""}"><input type="radio" name="md" value="antrenament" ${mode === "antrenament" ? "checked" : ""}><div><b>Antrenament</b><span>Verifici fiecare răspuns pe loc, fără cronometru.</span></div></label>
+    </fieldset>`}
+    <div class="acts">${resume ? `<button class="btn primary modeStart" id="rs">Continuă</button><button class="btn modeStart" id="go">Începe din nou</button>` : `<button class="btn" id="cn">Anulează</button><button class="btn primary modeStart" id="go">Începe</button>`}</div>
     ${verse ? "" : `<div style="text-align:center;margin-top:12px"><a class="btn ghost" href="#tipar-${catId}-${n}">${I.dl}Vreau testul pe hârtie (PDF)</a></div>`}`);
   const sc = sh.el;
+  $(".sheet", sc).classList.add("trial-dialog");
   $$('input[name="md"]', sc).forEach(r => r.onchange = () => { mode = r.value; $$(".opt-row", sc).forEach(o => o.classList.toggle("on", $("input", o).checked)); });
   $("#cn", sc) && ($("#cn", sc).onclick = sh.close);
   const begin = res => {
     if (!verse) { const nm = normName($("#nm", sc).value); if (nm && nm.length < 2) { toast("Numele trebuie să aibă cel puțin 2 litere"); return; }
       S.name = nm; LS.set("tin_name", nm); LS.set("tin_mode", mode); readGrp(sc); }
     sh.close();
-    if (!res) LS.set("tin_cur", {key, ans: [], chk: [], idx: 0, start: Date.now(), practice: verse ? true : mode === "antrenament"});
+    if (!res) LS.set("tin_cur", {key, ans: [], chk: [], idx: 0, start: Date.now(), attempt: newAttempt(), practice: verse ? true : mode === "antrenament"});
     go(verse ? `#v-${catId}-${n}` : `#t-${catId}-${n}`);
   };
   $("#go", sc).onclick = () => begin(false);
   $("#rs", sc) && ($("#rs", sc).onclick = () => begin(true));
-  const nm = $("#nm", sc); nm && nm.addEventListener("keydown", e => { if (e.key === "Enter") begin(false); });
+  const nm = $("#nm", sc); nm && nm.addEventListener("keydown", e => { if (e.key === "Enter") begin(resume); });
 }
 
 /* ---------- Ecranul de test ---------- */
@@ -541,17 +544,20 @@ function pageTest(catId, n, verse) {
   const c = CAT[catId]; if (!c || n < 1 || n > (verse ? VERSE_MODES.length : c.tests)) return go("#acasa", true);
   const key = curKey(catId, n, verse);
   let cur = LS.get("tin_cur", null);
-  if (!cur || cur.key !== key) { cur = {key, ans: [], chk: [], idx: 0, start: Date.now(), practice: verse ? true : LS.get("tin_mode", "concurs") === "antrenament"}; LS.set("tin_cur", cur); }
+  if (!cur || cur.key !== key) cur = {key, ans: [], chk: [], idx: 0, start: Date.now(), attempt: newAttempt(), practice: verse ? true : LS.get("tin_mode", "concurs") === "antrenament"};
   S.drawn = -1; S.session = verse ? makeVerseSession(catId, n) : makeSession(catId, n); S.session.key = key; S.session.verse = !!verse;
   S.ans = cur.ans || []; S.chk = cur.chk || []; S.practice = !!cur.practice;
   S.idx = Math.min(cur.idx || 0, S.session.items.length - 1); S.start = cur.start || Date.now();
+  S.attempt = cur.attempt || `${key}-${S.start}`;
+  S.finishing = false;
+  persist();
   document.body.classList.add("testing");
   renderNav(catId);
   const title = verse ? S.session.T.title : `Testul ${n}`;
   topbar({back: () => { const sh = sheet(`<h3>Ieși din test?</h3><p class="muted" style="margin:6px 0 0;font-size:15px">Răspunsurile rămân salvate pe acest dispozitiv; poți continua mai târziu de unde ai rămas.</p><div class="acts"><button class="btn" id="st">Rămân</button><button class="btn primary" id="lv">Ieși</button></div>`, {center: true});
       $("#st", sh.el).onclick = sh.close; $("#lv", sh.el).onclick = () => { sh.close(); go(`#c-${catId}`); }; },
     title: esc(title), sub: `${esc(c.name)} · ${S.practice ? "antrenament" : "concurs"}`});
-  content.innerHTML = `<div class="tw" id="tw"></div>`;
+  content.innerHTML = `<div class="tw trial" id="tw"></div>`;
   clearInterval(S.timer);
   if (!S.practice) S.timer = setInterval(() => {
     const el = $("#tmr"); if (!el) return clearInterval(S.timer);
@@ -560,8 +566,15 @@ function pageTest(catId, n, verse) {
   }, 1000);
   drawQ();
 }
-function persist() { LS.set("tin_cur", {key: S.session.key, ans: S.ans, chk: S.chk, idx: S.idx, start: S.start, practice: S.practice}); }
-function move(d) { const n = S.idx + d; if (n < 0 || n >= S.session.items.length) return; S.idx = n; persist(); drawQ(); window.scrollTo({top: 0}); }
+function persist() { LS.set("tin_cur", {key: S.session.key, ans: S.ans, chk: S.chk, idx: S.idx, start: S.start, attempt: S.attempt, practice: S.practice}); }
+function move(d) {
+  const n = S.idx + d;
+  if (n < 0 || n >= S.session.items.length) return;
+  S.idx = n;
+  persist();
+  window.scrollTo({top: 0, behavior: "instant"});
+  drawQ({focus: "#trial-question", closeIndex: true});
+}
 const secName = it => S.session.verse ? (it.kind === "fill" ? "Cuvântul care lipsește" : it.kind === "ref" ? "Unde este scris?" : "Ordonează versetul") : SECTIONS.find(s => s.k === it.sec).name;
 function correctText(it) {
   const L = ["a", "b", "c"];
@@ -572,104 +585,153 @@ function correctText(it) {
   return it.q.text;
 }
 
-function drawQ() {
+function trialBurst(el, count = 9) {
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const burst = document.createElement("span");
+  burst.className = "trial-burst";
+  burst.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < count; i++) {
+    const coin = document.createElement("i");
+    const angle = Math.PI * (i / (count - 1) - 1);
+    const radius = 30 + (i % 3) * 13;
+    coin.style.setProperty("--coin-x", `${Math.cos(angle) * radius}px`);
+    coin.style.setProperty("--coin-y", `${Math.sin(angle) * radius - 7}px`);
+    coin.style.setProperty("--coin-delay", `${i * 13}ms`);
+    burst.append(coin);
+  }
+  el.append(burst);
+  setTimeout(() => burst.remove(), 780);
+}
+
+function drawQ({focus, burst = false, closeIndex = false} = {}) {
   const {items} = S.session, it = items[S.idx], a = S.ans[S.idx], V = S.session.verse;
   const checked = S.practice && S.chk[S.idx], res = checked ? scoreAll([it], [a]).res[0] : null;
   const secItems = V ? items : items.filter(x => x.sec === it.sec), pos = secItems.indexOf(it) + 1;
   const left = 3600 - Math.floor((Date.now() - S.start) / 1000), L = ["a", "b", "c"];
-  const st = (cond, wrongCond) => checked ? (cond ? "right" : wrongCond ? "wrong" : "") : "";
-  const fbR = `<span class="fb">${I.check}Corect</span>`, fbW = `<span class="fb">${I.x}Greșit</span>`;
+  const heading = (t, cls = "") => `<h1 class="qt ${cls}" id="trial-question" tabindex="-1">${esc(t)}</h1>`;
+  const choiceState = selected => `aria-pressed="${selected}"${checked ? ' aria-disabled="true"' : ""}`;
+  const fbR = `<span class="fb">${I.check}Corect</span>`, fbW = `<span class="fb">${I.info}De revăzut</span>`;
   let body = "";
   if (it.sec === "tf") {
     const cls = v => a === v ? (checked ? (it.q.ans === v ? "right" : "wrong") : "on") : (checked && it.q.ans === v ? "right" : "");
-    body = `<div class="qt">${esc(it.q.text)}</div><div class="tf ${checked ? "locked" : ""}">
-      <button class="ans ${cls(true)}" data-v="1"><span class="k sq">A</span>Adevărat</button>
-      <button class="ans ${cls(false)}" data-v="0"><span class="k sq">F</span>Fals</button></div>`;
+    body = `${heading(it.q.text)}<div class="tf ${checked ? "locked" : ""}" role="group" aria-label="Alege adevărat sau fals">
+      <button class="ans ${cls(true)}" data-v="1" ${choiceState(a === true)}><span class="k sq" aria-hidden="true">A</span><span class="lab">Adevărat</span>${checked && it.q.ans ? fbR : checked && a === true ? fbW : ""}</button>
+      <button class="ans ${cls(false)}" data-v="0" ${choiceState(a === false)}><span class="k sq" aria-hidden="true">F</span><span class="lab">Fals</span>${checked && !it.q.ans ? fbR : checked && a === false ? fbW : ""}</button></div>`;
   } else if (it.sec === "mc") {
     const q = it.kind === "fill" ? "Care cuvânt lipsește din verset?" : it.kind === "ref" ? "Unde este scris versetul acesta?" : "";
-    body = `${q ? `<div class="eyebrow" style="margin-bottom:10px">${q}</div>` : ""}<div class="qt${it.kind ? " serif" : ""}">${esc(it.q.text)}</div>${it.kind === "fill" ? `<div class="ref" style="margin-top:12px">${I.book}${esc(it.q.ref)}</div>` : ""}
-      <div class="answers ${checked ? "locked" : ""}">${it.order.map((oi, i) => { const c = checked ? (i === it.correct ? "right" : a === i ? "wrong" : "") : (a === i ? "on" : "");
-        return `<button class="ans ${c}" data-v="${i}"><span class="k">${L[i].toUpperCase()}</span><span class="lab">${esc(it.q.opts[oi])}</span>${c === "right" ? fbR : c === "wrong" ? fbW : ""}</button>`; }).join("")}</div>`;
+    body = `${q ? `<p class="trial-instruction">${q}</p>` : ""}${heading(it.q.text)}${it.kind === "fill" ? `<p class="ref">${I.book}${esc(it.q.ref)}</p>` : ""}
+      <div class="answers ${checked ? "locked" : ""}" role="group" aria-label="Variante de răspuns">${it.order.map((oi, i) => { const c = checked ? (i === it.correct ? "right" : a === i ? "wrong" : "") : (a === i ? "on" : "");
+        return `<button class="ans ${c}" data-v="${i}" ${choiceState(a === i)}><span class="k" aria-hidden="true">${L[i].toUpperCase()}</span><span class="lab">${esc(it.q.opts[oi])}</span>${c === "right" ? fbR : c === "wrong" ? fbW : ""}</button>`; }).join("")}</div>`;
   } else if (it.sec === "ms") {
     const s = a || {sel: [], none: false};
-    body = `<div class="qt">${esc(it.q.text)}</div><div class="qhint">Pot fi 0, 1, 2 sau 3 răspunsuri corecte. Primești 5 puncte doar dacă alegi exact răspunsurile corecte.</div>
-      <div class="answers ${checked ? "locked" : ""}">${it.order.map((oi, i) => { const sel = s.sel.includes(i), cor = it.correct.includes(i);
+    body = `${heading(it.q.text)}<div class="qhint">Pot fi 0, 1, 2 sau 3 răspunsuri corecte. Primești 5 puncte doar dacă alegi exact răspunsurile corecte.</div>
+      <div class="answers ${checked ? "locked" : ""}" role="group" aria-label="Variante de răspuns">${it.order.map((oi, i) => { const sel = s.sel.includes(i), cor = it.correct.includes(i);
         const c = checked ? (cor ? "right" : sel ? "wrong" : "") : (sel ? "on" : "");
-        return `<button class="ans ${c}" data-v="${i}"><span class="k sq">${sel ? `<span style="width:16px;height:16px">${I.check}</span>` : L[i].toUpperCase()}</span><span class="lab">${esc(it.q.opts[oi])}</span>${c === "right" ? fbR : c === "wrong" ? fbW : ""}</button>`; }).join("")}
-      <button class="ans ${checked ? (!it.correct.length ? "right" : s.none ? "wrong" : "") : (s.none ? "on" : "")}" data-v="none"><span class="k sq">0</span><span class="lab muted">Niciun răspuns nu este corect</span></button></div>`;
+        return `<button class="ans ${c}" data-v="${i}" ${choiceState(sel)}><span class="k sq" aria-hidden="true">${sel ? `<span style="width:16px;height:16px">${I.check}</span>` : L[i].toUpperCase()}</span><span class="lab">${esc(it.q.opts[oi])}</span>${c === "right" ? fbR : c === "wrong" ? fbW : ""}</button>`; }).join("")}
+      <button class="ans ${checked ? (!it.correct.length ? "right" : s.none ? "wrong" : "") : (s.none ? "on" : "")}" data-v="none" ${choiceState(s.none)}><span class="k sq" aria-hidden="true">0</span><span class="lab">Niciun răspuns nu este corect</span>${checked && !it.correct.length ? fbR : checked && s.none ? fbW : ""}</button></div>`;
   } else if (it.sec === "mt") {
     const s = a || [null, null, null, null, null];
-    body = `<div class="qt">${esc(it.q.text)}</div><div class="qhint">Pentru fiecare număr alege litera potrivită. Fiecare pereche corectă valorează 2 puncte.</div>
-      <div class="mt-grid"><div class="mt-col"><h4>Variante</h4>${it.rorder.map((pi, p) => `<div class="mt-r"><b>${it.letters[p]}</b><span>${esc(it.q.pairs[pi][1])}</span></div>`).join("")}</div>
-      <div class="mt-col"><h4>Potrivește</h4>${it.q.pairs.map((p, i) => `<div class="mt-row ${checked ? (s[i] === it.correct[i] ? "right" : "wrong") : s[i] != null ? "set" : ""}"><div class="l"><b>${i + 1}</b>${esc(p[0])}</div>
-        <div class="letters" data-row="${i}">${it.letters.map((l, q) => `<button data-pos="${q}" class="${s[i] === q ? "on" : ""} ${s.includes(q) && s[i] !== q ? "used" : ""}" ${checked ? "disabled" : ""}>${l}</button>`).join("")}</div></div>`).join("")}</div></div>`;
+    body = `${heading(it.q.text)}<div class="qhint">Pentru fiecare număr alege litera potrivită. Fiecare pereche corectă valorează 2 puncte.</div>
+      <div class="mt-grid"><div class="mt-col"><h2>Variante</h2>${it.rorder.map((pi, p) => `<div class="mt-r"><b>${it.letters[p]}</b><span>${esc(it.q.pairs[pi][1])}</span></div>`).join("")}</div>
+      <div class="mt-col"><h2>Potrivește</h2>${it.q.pairs.map((p, i) => `<div class="mt-row ${checked ? (s[i] === it.correct[i] ? "right" : "wrong") : s[i] != null ? "set" : ""}"><div class="l" id="trial-pair-${i}"><b>${i + 1}</b>${esc(p[0])}</div>
+        <div class="letters" data-row="${i}" role="group" aria-labelledby="trial-pair-${i}">${it.letters.map((l, q) => `<button data-pos="${q}" class="${s[i] === q ? "on" : ""} ${s.includes(q) && s[i] !== q ? "used" : ""}" aria-pressed="${s[i] === q}" ${checked ? "disabled" : ""}>${l}</button>`).join("")}</div></div>`).join("")}</div></div>`;
   } else {
     const s = a || [];
-    body = `<div class="qt">Așază fragmentele versetului în ordinea corectă</div><div class="ref" style="margin-top:12px">${I.book}${esc(it.q.ref)}</div>
+    body = `${heading("Așază fragmentele versetului în ordinea corectă")}<p class="ref">${I.book}${esc(it.q.ref)}</p>
       <div class="ord-ans ${s.length ? "" : "empty"} ${checked ? (res.pts ? "right" : "wrong") : ""}" id="oa">${s.map((pi, k) => `<button class="chip in" data-k="${k}" ${checked ? "disabled" : ""}><span class="i">${k + 1}</span>${esc(it.parts[it.order[pi]])}</button>`).join("")}</div>
       <div class="ord-pool">${it.order.map((pIdx, pi) => `<button class="chip ${s.includes(pi) ? "gone" : ""}" data-pi="${pi}" ${checked ? "disabled" : ""}>${esc(it.parts[pIdx])}</button>`).join("")}</div>
       ${s.length && !checked ? `<button class="btn ghost sm" id="oclr" style="margin-top:12px">Șterge ordinea</button>` : ""}`;
   }
   if (checked) {
     const good = res.pts === res.max;
-    body += `<div class="explain ${good ? "ok" : "bad"}"><span class="ico">${good ? I.check : I.x}</span><div><b>${good ? "Corect" : res.pts ? `Parțial: ${res.pts} din ${res.max} puncte` : "Răspuns greșit"}</b>
+    body += `<div class="explain ${good ? "ok" : "bad"}" id="trial-feedback" tabindex="-1"><span class="ico" aria-hidden="true">${good ? I.check : I.book}</span><div><b>${good ? "Ai răspuns corect" : res.pts ? `${res.pts} din ${res.max} puncte. Recitește pasajul.` : "Hai să vedem răspunsul"}</b>
       ${good ? "" : `<div>Răspunsul corect: <b style="display:inline">${esc(correctText(it))}</b></div>`}
       ${it.sec === "tf" && !it.q.ans && it.q.fix ? `<div class="s">${esc(it.q.fix)}</div>` : ""}
       ${it.kind ? `<div class="s">${esc(it.q.full)}</div>` : ""}
       <div class="ref" style="margin-top:6px">${I.book}${esc(it.q.ref)}</div></div></div>`;
   }
   const isLast = S.idx === items.length - 1;
-  const secStart = V ? [0] : SECTIONS.map(s => items.findIndex(x => x.sec === s.k));
   const sec = V ? null : SECTIONS.find(s => s.k === it.sec);
-  const label = V ? `<span class="tag burg">${I.quote}${secName(it)}</span><span class="tag">10 puncte</span>` : `<span class="tag navy">${sec.roman}. ${sec.name}</span><span class="tag">${sec.per} ${it.sec === "mt" ? "p / pereche" : "puncte"}</span>`;
-  const segs = V ? [items] : SECTIONS.map(s => items.filter(x => x.sec === s.k));
-  const segHtml = segs.map(g => { const tot = g.reduce((acc, x) => acc + (x.sec === "mt" ? 5 : 1), 0), done = countItems(g, g.map(x => S.ans[items.indexOf(x)])).done;
-    return `<div class="${g.includes(it) ? "cur" : ""}"><i style="width:${done / tot * 100}%"></i></div>`; }).join("");
   const cnt = countItems(items, S.ans);
+  const fraction = cnt.done / cnt.total * 100;
+  const before = $(".trial-thread") ? Number($(".trial-thread").dataset.progress) : fraction;
+  const indexOpen = !closeIndex && $(".trial-index")?.open;
   const needCheck = S.practice && !checked && answered(it, a);
   const rightBtn = needCheck ? `<button class="btn lg primary" id="chk">Verifică răspunsul</button>`
     : isLast ? `<button class="btn lg primary" id="fin">Termină testul</button>` : `<button class="btn lg primary" id="next">Următoarea${I.next}</button>`;
-  const dotCls = (x, i) => { if (S.practice && S.chk[i]) { const r = scoreAll([x], [S.ans[i]]).res[0]; return r.pts === r.max ? "ok" : "no"; } return answered(x, S.ans[i]) ? "a" : ""; };
+  const indexStatus = (x, i) => {
+    if (S.practice && S.chk[i]) {
+      const r = scoreAll([x], [S.ans[i]]).res[0];
+      return r.pts === r.max ? ["ok", "corect"] : ["no", "de revăzut"];
+    }
+    return answered(x, S.ans[i]) ? ["a", "răspuns dat"] : ["", "fără răspuns"];
+  };
   $("#tw").innerHTML = `
-    <div class="tbar"><div class="segs">${segHtml}</div><span class="cnt">${cnt.done}/${cnt.total}</span>
-      ${S.practice ? `<span class="tag burg">Antrenament</span>` : `<span class="timer ${left < 300 ? "low" : ""}" id="tmr">${I.clock}${fmt(Math.max(0, left))}</span>`}</div>
-    <div class="secl">${label}<span class="no">${it.sec === "mt" ? "Itemii 1–5" : `Întrebarea ${pos} din ${secItems.length}`}</span></div>
-    <div class="card qcard ${S.drawn === S.idx ? "" : "fade"}" id="qc">${body}</div>
-    <div class="navbtns"><button class="btn lg" id="prev" ${S.idx === 0 ? "disabled" : ""}>${I.back}Înapoi</button><span class="sp"></span>${rightBtn}</div>
-    <div class="dots">${items.map((x, i) => `${secStart.includes(i) && i ? '<span class="gap"></span>' : ""}<button class="${dotCls(x, i)} ${i === S.idx ? "cur" : ""}" data-i="${i}" aria-label="Întrebarea ${i + 1}">${V ? i + 1 : x.sec === "mt" ? "III" : i - secStart[SECTIONS.findIndex(s => s.k === x.sec)] + 1}</button>`).join("")}</div>
-    ${isLast ? "" : `<div style="text-align:center;margin-top:18px"><button class="btn ghost" id="fin2">Termină testul acum</button></div>`}`;
+    <div class="trial-progress">
+      <div class="trial-progress-label"><span><b>${cnt.done} din ${cnt.total}</b> <span>itemi completați</span></span>
+        ${S.practice ? `<span class="trial-mode-text">Antrenament</span>` : `<span class="timer ${left < 300 ? "low" : ""}" id="tmr" aria-label="Timp rămas">${I.clock}${fmt(Math.max(0, left))}</span>`}</div>
+      <div class="trial-thread" role="progressbar" aria-label="Itemi completați" aria-valuemin="0" aria-valuemax="${cnt.total}" aria-valuenow="${cnt.done}" data-progress="${fraction}" style="--trial-progress:${before}%">
+        <svg viewBox="0 0 640 12" preserveAspectRatio="none" aria-hidden="true"><path class="trial-thread-track" d="M0 6H640"/></svg>
+        <svg class="trial-thread-overlay" viewBox="0 0 640 12" preserveAspectRatio="none" aria-hidden="true"><path class="trial-thread-fill" d="M0 6H640"/></svg><span aria-hidden="true" class="trial-thread-tip"></span>
+      </div>
+    </div>
+    <article class="card qcard trial-paper ${S.drawn === S.idx ? "" : "trial-turn"}" id="qc" aria-labelledby="trial-question">
+      <header class="trial-folio"><span>${V ? esc(secName(it)) : `${sec.roman}. ${sec.name}`}</span><span>${V ? 10 : sec.per} ${it.sec === "mt" ? "p / pereche" : "puncte"}</span></header>
+      ${body}
+      <footer class="trial-page-index"><span>${it.sec === "mt" ? "Cinci perechi" : `Întrebarea ${pos} din secțiune`}</span><span>${S.idx + 1} / ${items.length}</span></footer>
+    </article>
+    <nav class="navbtns trial-actions" aria-label="Navigare în test"><button class="btn lg" id="prev" ${S.idx === 0 ? "disabled" : ""}>${I.back}Înapoi</button><span class="sp"></span>${rightBtn}</nav>
+    <details class="trial-index" ${indexOpen ? "open" : ""}><summary>Cuprinsul testului <span>${S.idx + 1} din ${items.length}</span></summary>
+      <div class="dots">${items.map((x, i) => { const [cls, state] = indexStatus(x, i);
+        return `<button type="button" class="${cls} ${i === S.idx ? "cur" : ""}" data-i="${i}" ${i === S.idx ? 'aria-current="step"' : ""} aria-label="Pagina ${i + 1}, ${state}">${i + 1}</button>`;
+      }).join("")}</div>
+    </details>
+    ${isLast ? "" : `<div class="trial-finish-link"><button class="btn ghost" id="fin2">Termină testul acum</button></div>`}`;
   S.drawn = S.idx;
-  const qc = $("#qc"), set = v => { if (checked) return; S.ans[S.idx] = v; persist(); drawQ(); };
-  if (it.sec === "tf") $$(".ans", qc).forEach(b => b.onclick = () => set(b.dataset.v === "1"));
-  if (it.sec === "mc") $$(".ans", qc).forEach(b => b.onclick = () => set(+b.dataset.v));
+  const thread = $(".trial-thread");
+  if (before !== fraction) requestAnimationFrame(() => {
+    thread.style.setProperty("--trial-progress", `${fraction}%`);
+  });
+  const focusTarget = focus && $(focus);
+  focusTarget?.focus({preventScroll: true});
+  if (focus === "#trial-feedback") focusTarget?.scrollIntoView({block: "nearest", behavior: "instant"});
+  if (burst) trialBurst(focusTarget?.querySelector(".ico"));
+  const qc = $("#qc"), set = (v, selector) => { if (checked) return; S.ans[S.idx] = v; persist(); drawQ({focus: selector}); };
+  if (it.sec === "tf") $$(".ans", qc).forEach(b => b.onclick = () => set(b.dataset.v === "1", `.ans[data-v="${b.dataset.v}"]`));
+  if (it.sec === "mc") $$(".ans", qc).forEach(b => b.onclick = () => set(+b.dataset.v, `.ans[data-v="${b.dataset.v}"]`));
   if (it.sec === "ms") $$(".ans", qc).forEach(b => b.onclick = () => {
     const o = S.ans[S.idx] ? {sel: [...S.ans[S.idx].sel], none: S.ans[S.idx].none} : {sel: [], none: false};
     if (b.dataset.v === "none") { o.none = !o.none; if (o.none) o.sel = []; }
     else { const v = +b.dataset.v; o.none = false; o.sel = o.sel.includes(v) ? o.sel.filter(x => x !== v) : [...o.sel, v]; }
-    set(o); });
+    set(o, `.ans[data-v="${b.dataset.v}"]`); });
   if (it.sec === "mt") $$(".letters", qc).forEach(row => $$("button", row).forEach(b => b.onclick = () => {
     const o = (S.ans[S.idx] || [null, null, null, null, null]).slice(), r = +row.dataset.row, p = +b.dataset.pos;
     if (o[r] === p) o[r] = null; else { const j = o.indexOf(p); if (j >= 0) o[j] = null; o[r] = p; }
-    set(o); }));
+    set(o, `.letters[data-row="${r}"] [data-pos="${p}"]`); }));
   if (it.sec === "or") {
-    $$(".ord-pool .chip", qc).forEach(b => b.onclick = () => { const o = (S.ans[S.idx] || []).slice(); o.push(+b.dataset.pi); set(o); });
-    $$("#oa .chip", qc).forEach(b => b.onclick = () => { const o = (S.ans[S.idx] || []).slice(); o.splice(+b.dataset.k, 1); set(o.length ? o : null); });
-    $("#oclr", qc) && ($("#oclr", qc).onclick = () => set(null));
+    $$(".ord-pool .chip", qc).forEach(b => b.onclick = () => { const o = (S.ans[S.idx] || []).slice(); o.push(+b.dataset.pi); set(o, `#oa [data-k="${o.length - 1}"]`); });
+    $$("#oa .chip", qc).forEach(b => b.onclick = () => { const o = (S.ans[S.idx] || []).slice(); const [part] = o.splice(+b.dataset.k, 1); set(o.length ? o : null, `.ord-pool [data-pi="${part}"]`); });
+    $("#oclr", qc) && ($("#oclr", qc).onclick = () => set(null, ".ord-pool .chip"));
   }
   $("#prev").onclick = () => move(-1);
   $("#next") && ($("#next").onclick = () => move(1));
-  $("#chk") && ($("#chk").onclick = () => { S.chk[S.idx] = true; persist(); drawQ(); });
+  $("#chk") && ($("#chk").onclick = () => {
+    const revealed = scoreAll([it], [a]).res[0];
+    S.chk[S.idx] = true;
+    persist();
+    drawQ({focus: "#trial-feedback", burst: revealed.pts === revealed.max});
+  });
   $("#fin") && ($("#fin").onclick = askFinish);
   $("#fin2") && ($("#fin2").onclick = askFinish);
-  $$(".dots button").forEach(b => b.onclick = () => { S.idx = +b.dataset.i; persist(); drawQ(); });
+  $$(".dots button").forEach(b => b.onclick = () => move(+b.dataset.i - S.idx));
 }
 document.addEventListener("keydown", e => {
-  if (!/^#[tv]-/.test(CUR) || !S.session || $(".scrim") || e.target.tagName === "INPUT") return;
+  if (!/^#[tv]-/.test(CUR) || !S.session || $(".scrim") || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.("input,textarea,select,[contenteditable]")) return;
   const it = S.session.items[S.idx], k = e.key.toLowerCase();
-  if (k === "arrowright") move(1); else if (k === "arrowleft") move(-1);
-  else if (k === "enter" && $("#chk")) $("#chk").click();
-  else if (it.sec === "tf" && (k === "a" || k === "f")) { const b = $$("#qc .ans")[k === "a" ? 0 : 1]; b && b.click(); }
-  else if ((it.sec === "mc" || it.sec === "ms") && ["1", "2", "3", "a", "b", "c"].includes(k)) { const b = $$("#qc .ans")["123".includes(k) ? +k - 1 : "abc".indexOf(k)]; b && b.click(); }
+  if (k === "arrowright" || k === "arrowleft") { e.preventDefault(); move(k === "arrowright" ? 1 : -1); }
+  else if (k === "enter" && !e.target.closest?.("button,a,summary") && $("#chk")) { e.preventDefault(); $("#chk").click(); }
+  else if (it.sec === "tf" && (k === "a" || k === "f")) { e.preventDefault(); $$("#qc .ans")[k === "a" ? 0 : 1]?.click(); }
+  else if ((it.sec === "mc" || it.sec === "ms") && ["1", "2", "3", "a", "b", "c"].includes(k)) { e.preventDefault(); $$("#qc .ans")["123".includes(k) ? +k - 1 : "abc".indexOf(k)]?.click(); }
 });
 function askFinish() {
   const cnt = countItems(S.session.items, S.ans), miss = cnt.total - cnt.done;
