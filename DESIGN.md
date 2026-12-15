@@ -1,10 +1,10 @@
 # Design · Talantul în Negoț 2027
 
-Acest document fixează cerințele vizuale din brief. Compoziția, tonul grafic al ecranelor și valorile finale ale tokenurilor se completează după alegerea direcției.
+Direcția aprobată este **Drumul talantului**. Firul auriu pornește din scena monedei, trece prin cele trei opriri de pe Acasă și se transformă în progresul din test. La rezultat, firul se încheie într-un sigiliu.
 
 ## Identitate
 
-Centrul identității este talantul de aur, exprimat prin monedă, gravură, lumină și progres. Acasă, moneda 3D introduce povestea și duce spre test. În aplicație, același motiv apare în forme proporționate cu sarcina, de la sigiliul unei categorii până la feedback și rezultat. Sigla Bisericii Agape Atena rămâne recognoscibilă.
+Centrul identității este talantul de aur, exprimat prin monedă, gravură, lumină și progres. Firul este un SVG animat la scroll. Moneda 3D apare exclusiv în deschiderea paginii Acasă. Pe telefon, titlul, inițierea testului și moneda apar în această ordine. Pe desktop, firul leagă compoziția laterală a deschiderii de cele trei opriri. Sigla Bisericii Agape Atena rămâne recognoscibilă.
 
 ## Teme și tokenuri
 
@@ -22,8 +22,8 @@ Centrul identității este talantul de aur, exprimat prin monedă, gravură, lum
 ## Experiența pe ecrane
 
 - **Acasă.** Intrarea la test este vizibilă din primul ecran pe telefon. Derularea explică în ordine concursul, pregătirea și alegerea testului. Versetul zilei primește propriul moment tipografic, cu referința VDC.
-- **Categorii și teste.** Fiecare categorie are o ilustrație proprie. Se văd rapid biblioteca, starea, dificultatea și progresul. La apăsare, ecranul confirmă alegerea fără să întârzie navigarea.
-- **Întrebare.** Accent pe întrebare și răspunsuri mari. Progresul rămâne vizibil în timpul testului. Tranziția păstrează orientarea. O rafală scurtă de monede marchează răspunsul corect la dezvăluirea lui. O greșeală primește o explicație calmă și clară.
+- **Categorii și teste.** Fiecare categorie are un sigiliu gravat cu formă și simbol proprii. Se văd rapid biblioteca, starea, dificultatea și progresul. La apăsare, ecranul confirmă alegerea fără să întârzie navigarea.
+- **Întrebare.** Întrebarea se citește ca pe o pagină de carte, cu un ritm calm și răspunsuri mari. Progresul rămâne vizibil în timpul testului. Tranziția păstrează orientarea. O rafală scurtă de monede marchează răspunsul corect la dezvăluirea lui. O greșeală primește o explicație calmă și clară.
 - **Rezultat și insigne.** Scorul testului, monedele locale și clasamentul au etichete distincte. Numărul de monede câștigate se poate anima. Rezultatul conduce spre răspunsuri, versete și continuarea pregătirii. Insignele includ primul test, 10 teste și scorul perfect.
 - **Clasament.** Primii trei au locuri distincte, cu aur, argint și bronz. Lista rămâne scanabilă, filtrul de vârstă este vizibil, iar poziția concurentului curent este evidențiată când există.
 

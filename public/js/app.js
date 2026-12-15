@@ -77,74 +77,72 @@ const OK = W('<path d="M5 12.5l4.5 4.5L19 7"/>'), NO = W('<path d="M7 7l10 10M17
 const ART = `<svg class="art" viewBox="0 0 400 400" fill="none" stroke="#fff" stroke-width="1.2"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="110"/><circle cx="200" cy="200" r="70"/><path d="M200 10v380M10 200h380" stroke-dasharray="2 8"/><path d="M200 120v160M150 175h100" stroke-width="10" stroke-linecap="round"/></svg>`;
 
 /* ---------- Temă ---------- */
-const prefDark = () => window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
-function applyTheme(t) {
-  document.documentElement.dataset.theme = t; LS.set("tin_theme", t);
-  const b = $("#themeBtn"); if (b) b.innerHTML = t === "dark" ? I.sun : I.moon;
-  const m = $('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#1C1916" : "#F5F1E8";
+const THEME = window.TIN_THEME;
+const themeLabels = {light: "Deschisă", dark: "Întunecată", auto: "Automată"};
+const themeIcon = () => document.documentElement.dataset.theme === "dark" ? I.moon : I.sun;
+function renderThemeControl() {
+  const menu = $("#themeMenu");
+  if (!menu) return;
+  $("#themeBtn", menu).innerHTML = `${themeIcon()}<span class="visually-hidden">Temă: ${themeLabels[THEME.mode]}</span>`;
+  $$('input[name="theme-mode"]', menu).forEach(input => { input.checked = input.value === THEME.mode; });
 }
-applyTheme(LS.get("tin_theme", "light"));
+window.addEventListener("talant:theme", renderThemeControl);
+document.addEventListener("pointerdown", event => {
+  const menu = $("#themeMenu[open]");
+  if (menu && !menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener("keydown", event => {
+  const menu = $("#themeMenu[open]");
+  if (event.key === "Escape" && menu) {
+    menu.open = false;
+    $("#themeBtn", menu).focus();
+  }
+});
 
 /* ---------- Schelet ---------- */
 const markImg = cls => `<img class="${cls}" src="${C.logo}" alt="">`;
 const wordmark = () => `<img class="wm wm-l" src="img/agape-full.svg" alt="${esc(C.church)}"><img class="wm wm-d" src="img/agape-full-dark.svg" alt="${esc(C.church)}">`;
+const PRIMARY_NAV = [
+  ["home", "#acasa", "Acasă", I.home], ["tests", "#teste", "Teste", I.grid],
+  ["ghid", "#ghid", "Ghid", I.book], ["memo", "#memorare", "Memorare", I.quote],
+  ["board", "#clasament", "Clasament", I.trophy]
+];
+let activeNav = "home";
 document.getElementById("app").innerHTML = `
 <div class="app">
-  <aside class="side">
-    <a class="brand" href="#acasa">${markImg("mark")}<span><b>${esc(C.appName)}</b><small>Concursul Biblic 2027</small></span></a>
-    <nav class="nav" id="nav" aria-label="Navigare principală"></nav>
-    <div class="side-foot">${wordmark()}<br>© ${C.year} ${esc(C.author)}<br><span class="sf-n">Platformă personală, neafiliată cu organizatorii oficiali.</span></div>
-  </aside>
-  <div class="main"><header class="top" id="top"></header><main id="content"></main></div>
+  <a class="skip-link" href="#content" data-native-anchor>Sari la conținut</a>
+  <div class="main"><header class="top" id="top"></header><main id="content" tabindex="-1"></main></div>
   <nav class="tabbar" id="tabbar" aria-label="Navigare pe mobil">
-    <a href="#acasa" data-t="home">${I.home}Acasă</a>
-    <a href="#teste" data-t="tests">${I.grid}Teste</a>
-    <a href="#ghid" data-t="ghid">${I.book}Ghid</a>
-    <a href="#memorare" data-t="memo">${I.quote}Memorare</a>
-    <a href="#clasament" data-t="board">${I.trophy}Clasament</a>
+    ${PRIMARY_NAV.map(([id, href, label, icon]) => `<a href="${href}" data-t="${id}"><span class="tab-icon" aria-hidden="true">${icon}</span>${label}</a>`).join("")}
   </nav>
 </div>`;
 const content = $("#content");
+$(".skip-link").onclick = event => { event.preventDefault(); content.focus(); };
 window.addEventListener("scroll", () => { const t = $("#top"); t && t.classList.toggle("scrolled", scrollY > 4); }, {passive: true});
 
 function renderNav(active) {
-  const h = hist();
-  $("#nav").innerHTML = `
-    <a class="${active === "home" ? "on" : ""}" href="#acasa"><span class="sym">${I.home}</span>Acasă</a>
-    <a class="${active === "tests" ? "on" : ""}" href="#teste"><span class="sym">${I.grid}</span>Biblioteca de teste</a>
-    <a class="${active === "board" ? "on" : ""}" href="#clasament"><span class="sym">${I.trophy}</span>Clasament</a>
-    <a class="${active === "ghid" ? "on" : ""}" href="#ghid"><span class="sym">${I.book}</span>Ghid de studiu</a>
-    <a class="${active === "memo" ? "on" : ""}" href="#memorare"><span class="sym">${I.quote}</span>Memorare · Apocalipsa</a>
-    <div class="nav-h">Categorii</div>
-    ${CATS.map(c => `<a class="${active === c.id ? "on" : ""}" href="#c-${c.id}"><span class="dot" style="background:${c.color}"></span>${esc(c.short)}<span class="cnt">${doneIn(h, c)}/${c.tests}</span></a>`).join("")}
-    <div class="nav-h">Pregătire</div>
-    <a class="${active === "plan" ? "on" : ""}" href="#plan"><span class="sym">${I.check}</span>Plan de citire</a>
-    <a class="${active === "duel" ? "on" : ""}" href="#duel"><span class="sym">${I.star}</span>Duel cu un prieten</a>
-    <a class="${active === "group" ? "on" : ""}" href="#grupa"><span class="sym">${I.home}</span>Cine s-a pregătit</a>
-    <div class="nav-h">Jocuri</div>
-    <a href="#cine"><span class="sym">${I.quote}</span>Cine a zis?</a>
-    <a class="${active === "present" ? "on" : ""}" href="#prezentare"><span class="sym">${I.grid}</span>Mod prezentare</a>
-    <a class="${active === "diploma" ? "on" : ""}" href="#diploma"><span class="sym">${I.star}</span>Diplomă</a>
-    <div class="nav-h">Informații</div>
-    <a class="${active === "about" ? "on" : ""}" href="#despre"><span class="sym">${I.info}</span>Despre concurs</a>
-    <a class="${active === "profile" ? "on" : ""}" href="#profil"><span class="sym">${I.home}</span>Profilul meu</a>
-    <button class="navb" id="navInst"><span class="sym">${I.dl}</span>Instalează aplicația</button>
-    <button class="navb" id="navUpd"><span class="sym">${I.redo}</span>Caută actualizări</button>`;
-  $("#navInst").onclick = installApp; $("#navUpd").onclick = () => checkUpdate(true);
-  const t = {home: "home", tests: "tests", board: "board", about: "about", memo: "memo", ghid: "ghid"}[active] || (CAT[active] ? "tests" : "");
-  $$("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.t === t));
+  activeNav = CAT[active] ? "tests" : active;
+  $$("#tabbar a").forEach(a => {
+    const current = a.dataset.t === activeNav;
+    a.classList.toggle("on", current);
+    if (current) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
 }
-function topbar({back, title, sub, home = false}) {
+function topbar({back, title, sub}) {
+  const logo = `<a class="site-brand" href="#acasa">${markImg("mark")}<span><b>${esc(C.appName)}</b><small>${esc(C.church)}</small></span></a>`;
   $("#top").innerHTML = `
-    ${back ? `<button class="ib nav-back" id="backBtn" aria-label="Înapoi">${I.back}</button>` : ""}
-    ${home ? `<a class="home-brand" href="#acasa"><span class="home-brand-mark" aria-hidden="true"></span><span><b>${esc(C.appName)}</b><small>${esc(C.church)}</small></span></a>
-      <nav class="home-nav" aria-label="Navigare principală"><a href="#teste">Teste</a><a href="#ghid">Ghid de studiu</a><a href="#memorare">Memorare</a><a href="#clasament">Clasament</a></nav>` : `<div style="min-width:0">${title ? `<div class="ttl">${title}</div>` : ""}${sub ? `<div class="sub">${sub}</div>` : ""}</div>`}
-    <span class="sp"></span>
-    <button class="ib" id="themeBtn" aria-label="Schimbă tema">${document.documentElement.dataset.theme === "dark" ? I.sun : I.moon}</button>
-    <button class="ib ${home ? "home-menu" : "mob-only"}" id="menuBtn" aria-label="Meniu">${sv('<path d="M4 7h16M4 12h16M4 17h16"/>', 2)}</button>`;
+    <div class="site-heading">${back ? `<button class="ib nav-back" id="backBtn" type="button" aria-label="Înapoi">${I.back}</button>
+      ${title ? `<div class="site-context"><div class="ttl">${title}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>` : logo}` : logo}</div>
+    <nav class="site-nav" aria-label="Navigare principală">${PRIMARY_NAV.map(([id, href, label]) => `<a href="${href}"${id === activeNav ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
+    <div class="site-controls"><details class="theme-menu" id="themeMenu">
+      <summary class="ib" id="themeBtn"></summary>
+      <fieldset class="theme-options"><legend>Alege tema</legend>${Object.entries(themeLabels).map(([id, label]) => `<label><input type="radio" name="theme-mode" value="${id}">${label}</label>`).join("")}</fieldset>
+    </details><button class="ib" id="menuBtn" type="button" aria-label="Meniu">${sv('<path d="M4 7h16M4 12h16M4 17h16"/>', 2)}</button></div>`;
   if (back) $("#backBtn").onclick = typeof back === "function" ? back : () => go(back);
   $("#menuBtn").onclick = openMenu;
-  $("#themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  $("#themeMenu").addEventListener("change", event => THEME.set(event.target.value));
+  renderThemeControl();
 }
 function openMenu() {
   const it = (h, ic, t, d) => `<a class="mrow" href="${h}"><span class="mrow-i">${ic}</span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ""}</span><span class="chev">${I.chev}</span></a>`;
@@ -185,7 +183,11 @@ function go(h, replace) {
   if (!EMBED) { try { if (location.hash !== h) history[replace ? "replaceState" : "pushState"](null, "", h); } catch (e) {} }
   route();
 }
-document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); go(a.getAttribute("href")); } });
+document.addEventListener("click", e => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href^="#"]:not([data-native-anchor])');
+  if (a) { e.preventDefault(); go(a.getAttribute("href")); }
+});
 
 /* ---------- Componente ---------- */
 const DIFF = ["", "Ușor", "Mediu", "Greu"];
