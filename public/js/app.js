@@ -16,7 +16,7 @@ const EMBED = (() => { try { return window.self !== window.top; } catch (e) { re
 const normName = s => String(s || "").trim().replace(/\s+/g, " ");
 const nameKey = s => normName(s).toLowerCase();
 const fmt = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-const tile = (c, cls = "") => `<span class="ic-tile ${cls}" style="background:linear-gradient(145deg,${c.color},${shade(c.color)})">${esc(c.ic)}</span>`;
+const tile = (c, cls = "") => categorySeal(c, cls);
 function shade(hex) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.round(v * .72)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 
 /* ---------- Supabase (clasament) ---------- */
@@ -157,7 +157,7 @@ function openMenu() {
     ${it("#prezentare", I.grid, "Mod prezentare", "Concurs pe echipe, pe ecran mare")}
     ${it("#diploma", I.star, "Diplomă", "Cu numele tău și insignele")}
     <div class="eyebrow" style="margin-top:16px">Categorii</div>
-    <div class="mcats">${CATS.map(c => `<a href="#c-${c.id}"><span class="dot" style="background:${c.color}"></span>${esc(c.short)}</a>`).join("")}</div>
+    <div class="mcats">${CATS.map(c => `<a href="#c-${c.id}">${categorySeal(c, "s")}${esc(c.short)}</a>`).join("")}</div>
     <div class="eyebrow" style="margin-top:16px">Informații</div>
     ${it("#despre", I.info, "Despre concurs", "Structura testului, etape și date")}
     ${it("#profil", I.home, "Profilul meu", "Numele și semnul tău")}
@@ -195,8 +195,8 @@ const DIFF = ["", "Ușor", "Mediu", "Greu"];
 const diffHtml = l => `<span class="diff">${[1, 2, 3].map(i => `<i class="${i <= l ? "on" : ""}"></i>`).join("")} ${DIFF[l]}</span>`;
 function testCard(cat, t, h) {
   const c = CAT[cat], r = h[`${cat}:${t.n}`], cur = LS.get("tin_cur", null), going = cur && cur.key === `${cat}:${t.n}` && (cur.ans || []).some(x => x != null);
-  return `<button class="card tcard" style="--cc:${c.color}" data-cat="${cat}" data-n="${t.n}">
-    <div class="top-l"><span class="tag" style="color:${c.color};background:${c.color}14">${esc(c.short)}</span>${diffHtml(t.lvl)}</div>
+  return `<button class="card tcard" data-cat="${cat}" data-n="${t.n}">
+    <div class="top-l"><span class="tag">${esc(c.short)}</span>${diffHtml(t.lvl)}</div>
     <div><div class="no">Testul ${t.n}${t.set === 2 ? ' <span class="tag navy" style="height:18px;font-size:10px;margin-left:4px">nou</span>' : ""}</div><div class="ttl">${t.seg >= 0 ? esc(SEGS[t.seg].label) : "Recapitulare generală"}</div></div>
     <div class="meta"><span>${I.q}31 de întrebări</span><span>${I.clock}60 min</span><span>${I.book}${t.seg >= 0 ? esc(c.ntName) : "Toate cărțile"}</span></div>
     <div class="pr"><span class="tr"><i style="width:${r ? r.best : 0}%"></i></span><span>${r ? r.best + " p" : going ? "în curs" : "nou"}</span></div>
@@ -214,12 +214,23 @@ function verseCard(cat, m, h) {
 function bindCards(root) {
   $$("button.tcard", root).forEach(b => b.onclick = () => b.dataset.v ? startFlow(b.dataset.cat, +b.dataset.v, true) : startFlow(b.dataset.cat, +b.dataset.n));
 }
+const SEALS = {
+  p: ["M12 52V30a20 20 0 0 1 40 0v22z", "M16 49V30a16 16 0 0 1 32 0v19z", '<path d="M22 38h20l-5 7H27zM25 35c1-5 5-6 7-11 4 4 6 8 5 11M22 46h20"/>'],
+  c23: ["M32 6c5 3 9 2 13 5 4 4 6 7 9 11 2 5 1 9 2 14-1 5-4 9-7 13-4 4-9 5-14 8-5-1-10-1-15-5-4-3-7-8-10-12-2-5-1-10 0-15 2-5 5-7 9-12 5-2 8-3 13-7z", "M32 12a20 20 0 1 1 0 40 20 20 0 1 1 0-40z", '<path d="M23 18l9 23 10-21M22 20l5 8M42 20l-5 9M24 42c4 7 13 7 16 1l2-4c-9 3-13 3-20 0z"/>'],
+  c45: ["M32 57Q14 49 12 35V17l20-9 20 9v18Q50 49 32 57z", "M32 52q-14-6-16-17V20l16-7 16 7v15q-2 11-16 17z", '<path d="M32 26v17m-7-11h14m-20 5c1 6 8 8 13 8s12-2 13-8m-26 0 4 3m22-3-4 3"/><circle cx="32" cy="22" r="3"/>'],
+  c67: ["M32 7a25 25 0 1 1 0 50 25 25 0 1 1 0-50z", "M32 12a20 20 0 1 1 0 40 20 20 0 1 1 0-40z", '<path d="M26 26l18-6-6 18-18 6zm0 0 12 12M32 16v4m0 24v4M16 32h4m24 0h4"/>'],
+  c89: ["M32 5 57 32 32 59 7 32z", "M32 11l19 21-19 21-19-21z", '<path d="M19 35q8 3 14-6l-3-7q8 3 10 8l6 1-5 4q-5 9-19 6l4-4"/>'],
+  c1011: ["M9 22 17 11h30l8 11v22L44 53H20L9 44z", "M14 24l5-8h26l5 8v17l-8 7H22l-8-7z", '<path d="M20 24l4 15h16l4-15-7 6-5-8-5 8zm5 19h14"/>'],
+  a1835: ["M21 7h22l14 14v22L43 57H21L7 43V21z", "M23 12h18l11 11v18L41 52H23L12 41V23z", '<path d="M32 17l3 11 12 4-12 4-3 11-3-11-12-4 12-4z"/>'],
+  a35: ["M12 12q10 3 20-5 10 8 20 5v38q-8 0-20 7-12-7-20-7z", "M17 18q7 1 15-5 8 6 15 5v27q-7 1-15 7-8-6-15-7z", '<path d="M20 26q6-2 12 2 6-4 12-2v15q-7-2-12 2-5-4-12-2zm12 2v15m-8-12 5 2m6 0 5-2m-16 5 5 2m6 0 5-2"/>']
+};
+function categorySeal(c, cls = "") {
+  const [outside, rim, mark] = SEALS[c.id];
+  return `<span aria-hidden="true" class="category-seal ${cls}"><svg viewBox="0 0 64 64"><path d="${outside}" class="seal-ground"/><path d="${rim}" class="seal-rim"/><g class="seal-mark">${mark}</g></svg></span>`;
+}
 function catCard(c, h) {
-  const d = doneIn(h, c);
-  const cg = {p: "dove", c23: "sling", c45: "anchor", c67: "run", c89: "dove", c1011: "crown", a1835: "star", a35: "altar"}[c.id];
-  return `<a class="card ccard" href="#c-${c.id}" style="--cc:${c.color}"><span class="cc-gl">${glyph(cg)}</span>${tile(c)}
-    <div><div class="t">${esc(c.name)}</div><div class="d">1–2 Samuel · ${esc(c.ntName)}</div></div>
-    <div class="pr"><span class="tr"><i style="width:${d / c.tests * 100}%"></i></span>${d}/${c.tests}</div></a>`;
+  const done = doneIn(h, c);
+  return `<a class="seal-card" href="#c-${c.id}">${categorySeal(c)}<span class="seal-copy"><strong>${esc(c.name)}</strong><small>${esc(c.ntName)}</small></span><span class="seal-progress"><small>${done} din ${c.tests} teste</small>${I.chev}</span></a>`;
 }
 function verseOfDay() {
   const all = Object.values(window.VERSES).flat(); const day = Math.floor(Date.now() / 864e5);
@@ -303,21 +314,29 @@ const F = {q: "", cat: "", diff: 0, st: "all", type: "tests"};
 function pageLibrary() {
   renderNav("tests"); topbar({title: "Biblioteca de teste"});
   if (!F.cat && prefCat()) F.cat = prefCat();
-  content.innerHTML = `<div class="page fade">
-    <div class="hello"><div><div class="eyebrow">Bibliotecă</div><h1 style="margin-top:6px">Teste și antrenamente</h1><p class="lead">${TOTAL} de teste în formatul concursului și ${CATS.length * VERSE_MODES.length} de antrenamente pe versetele de memorat.</p></div></div>
-    <div class="toolbar" style="margin-top:8px"><label class="search">${I.search}<input id="q" type="search" placeholder="Caută: Goliat, 2 Samuel, recapitulare, testul 7…" value="${esc(F.q)}"></label>
+  const categoryHistory = hist();
+  const pageSize = 24;
+  let visibleCount = pageSize;
+  content.innerHTML = `<div class="page journey-library fade">
+    <section aria-labelledby="cat-title"><div class="library-intro"><h1 id="cat-title">Alege <em>categoria ta</em></h1><p class="lead">${TOTAL} de teste · ${CATS.length} categorii de vârstă. Categoria se stabilește după clasa sau vârsta de la 1 ianuarie 2027.</p></div>
+    <div class="seal-grid" aria-label="Categorii de vârstă">${CATS.map(c => catCard(c, categoryHistory)).join("")}</div></section>
+    <section class="library-catalog" aria-labelledby="library-title"><h2 id="library-title">Biblioteca de teste</h2><p class="lead">Caută direct în teste și în cele ${CATS.length * VERSE_MODES.length} de antrenamente pe versete.</p>
+    <div class="toolbar"><label class="search">${I.search}<span class="visually-hidden">Caută un test</span><input id="q" type="search" placeholder="Goliat, 2 Samuel, testul 7…" value="${esc(F.q)}"></label>
       <div class="seg" id="fType"><button data-v="tests">Teste</button><button data-v="verses">Versete</button></div></div>
     <div class="chips" id="fCat"><button data-v="">Toate categoriile</button>${CATS.map(c => `<button data-v="${c.id}">${esc(c.short)}</button>`).join("")}</div>
     <div class="toolbar" style="margin:14px 0 20px"><div class="seg" id="fDiff"><button data-v="0">Orice nivel</button><button data-v="1">Ușor</button><button data-v="2">Mediu</button><button data-v="3">Greu</button></div>
       <div class="seg" id="fSt"><button data-v="all">Toate</button><button data-v="todo">Nefăcute</button><button data-v="done">Făcute</button></div></div>
-    <div id="libCount" class="note" style="margin:0 0 12px"></div>
-    <div class="grid g3" id="lib"></div>${foot()}</div>`;
+    <div id="libCount" class="note" aria-live="polite"></div>
+    <div class="grid g3" id="lib"></div><button class="btn library-more" id="libraryMore" type="button">Vezi mai multe teste</button></section>${foot()}</div>`;
   const draw = () => {
     const h = hist(), q = F.q.trim().toLowerCase();
-    $$("#fType button").forEach(b => b.classList.toggle("on", b.dataset.v === F.type));
-    $$("#fCat button").forEach(b => b.classList.toggle("on", b.dataset.v === F.cat));
-    $$("#fDiff button").forEach(b => b.classList.toggle("on", +b.dataset.v === F.diff));
-    $$("#fSt button").forEach(b => b.classList.toggle("on", b.dataset.v === F.st));
+    for (const [controls, current] of [["#fType", F.type], ["#fCat", F.cat], ["#fDiff", String(F.diff)], ["#fSt", F.st]]) {
+      $$(`${controls} button`).forEach(button => {
+        const selected = button.dataset.v === current;
+        button.classList.toggle("on", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    }
     $("#fDiff").style.display = F.type === "tests" ? "" : "none";
     const cats = F.cat ? [CAT[F.cat]] : CATS; let out = [];
     if (F.type === "tests") {
@@ -326,23 +345,27 @@ function pageLibrary() {
         const kw = q && ![...t.tf, ...t.mc].some(x => x.text.toLowerCase().includes(q)) && !label.includes(q);
         if (kw) return; if (F.diff && t.lvl !== F.diff) return;
         const d = !!h[`${c.id}:${t.n}`]; if (F.st === "todo" && d) return; if (F.st === "done" && !d) return;
-        out.push(testCard(c.id, t, h)); }));
+        out.push(() => testCard(c.id, t, h)); }));
     } else {
       cats.forEach(c => VERSE_MODES.forEach(m => {
         const label = `${m.name} ${m.desc} ${c.name} ${c.short}`.toLowerCase();
         if (q && !label.includes(q) && !window.VERSES[c.verses].some(v => (v.ref + " " + v.text).toLowerCase().includes(q))) return;
         const d = !!h[`${c.id}:v${m.k}`]; if (F.st === "todo" && d) return; if (F.st === "done" && !d) return;
-        out.push(verseCard(c.id, m, h)); }));
+        out.push(() => verseCard(c.id, m, h)); }));
     }
-    $("#libCount").textContent = out.length ? `${out.length} ${out.length === 1 ? "rezultat" : "rezultate"}` : "";
-    $("#lib").innerHTML = out.length ? out.join("") : `<div class="card empty" style="grid-column:1/-1">Niciun test nu se potrivește filtrelor. Încearcă altă căutare.</div>`;
+    $("#libCount").textContent = `${out.length} ${out.length === 1 ? "rezultat" : "rezultate"}`;
+    $("#lib").innerHTML = out.length ? out.slice(0, visibleCount).map(render => render()).join("") : `<div class="card empty" style="grid-column:1/-1">Niciun test nu se potrivește filtrelor. Încearcă altă căutare.</div>`;
+    $("#libraryMore").hidden = out.length <= visibleCount;
+    $("#libraryMore").textContent = F.type === "tests" ? "Vezi mai multe teste" : "Vezi mai multe antrenamente";
     bindCards($("#lib"));
   };
-  $("#q").addEventListener("input", e => { F.q = e.target.value; draw(); });
-  $$("#fType button").forEach(b => b.onclick = () => { F.type = b.dataset.v; draw(); });
-  $$("#fCat button").forEach(b => b.onclick = () => { F.cat = b.dataset.v; if (F.cat) LS.set("tin_cat", F.cat); draw(); });
-  $$("#fDiff button").forEach(b => b.onclick = () => { F.diff = +b.dataset.v; draw(); });
-  $$("#fSt button").forEach(b => b.onclick = () => { F.st = b.dataset.v; draw(); });
+  const filter = () => { visibleCount = pageSize; draw(); };
+  $("#q").addEventListener("input", e => { F.q = e.target.value; filter(); });
+  $$("#fType button").forEach(b => b.onclick = () => { F.type = b.dataset.v; filter(); });
+  $$("#fCat button").forEach(b => b.onclick = () => { F.cat = b.dataset.v; if (F.cat) LS.set("tin_cat", F.cat); filter(); });
+  $$("#fDiff button").forEach(b => b.onclick = () => { F.diff = +b.dataset.v; filter(); });
+  $$("#fSt button").forEach(b => b.onclick = () => { F.st = b.dataset.v; filter(); });
+  $("#libraryMore").onclick = () => { const previous = visibleCount; visibleCount += pageSize; draw(); $$(".tcard", $("#lib"))[previous]?.focus({preventScroll: true}); };
   draw();
   const on = $("#fCat .on"); on && on.scrollIntoView({inline: "center", block: "nearest"});
 }
@@ -354,17 +377,15 @@ function pageCat(id, tab) {
   LS.set("tin_cat", id); F.cat = id;
   renderNav(id); topbar({back: "#teste", title: esc(c.name)});
   const tests = testsFor(id), h = hist(), vs = window.VERSES[c.verses], d = doneIn(h, c);
-  content.innerHTML = `<div class="page fade">
-    <section class="banner" style="--cc:${c.color}">${ART}<div style="position:relative;display:flex;gap:20px;align-items:center;flex-wrap:wrap">
-      <span class="ic-tile l" style="background:rgba(255,255,255,.16)">${esc(c.ic)}</span>
-      <div><div class="eyebrow" style="color:rgba(255,255,255,.75)">Categoria</div><h1 style="margin-top:4px">${esc(c.name)}</h1>
-        <div class="bk"><span>${I.book}1 Samuel</span><span>${I.book}2 Samuel</span><span>${I.book}${esc(c.ntName)}</span><span>${I.check}${d} din ${c.tests} teste</span></div></div></div></section>
-    <div class="toolbar"><div class="seg" id="tabs"><button data-t="tests">Teste</button><button data-t="verses">Versete</button><button data-t="board">Clasament</button><button data-t="bib">Bibliografie</button></div>
+  content.innerHTML = `<div class="page journey-library fade">
+    <section class="category-masthead">${categorySeal(c)}<div><h1>${esc(c.name)}</h1><div class="category-books"><span>1 Samuel</span><span>2 Samuel</span><span>${esc(c.ntName)}</span></div></div>
+    <div class="category-masthead-progress"><b>${d}/${c.tests}</b> teste finalizate</div></section>
+    <div class="toolbar category-toolbar"><div class="seg" id="tabs" aria-label="Secțiuni ale categoriei"><button data-t="tests">Teste</button><button data-t="verses">Versete</button><button data-t="board">Clasament</button><button data-t="bib">Bibliografie</button></div>
       <button class="btn" id="rnd">${I.redo}Test la întâmplare</button></div>
-    <div id="body"></div>${foot()}</div>`;
+    <div id="body" class="category-content"></div>${foot()}</div>`;
   const body = $("#body");
   const show = t => {
-    $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+    $$("#tabs button").forEach(b => { const selected = b.dataset.t === t; b.classList.toggle("on", selected); b.setAttribute("aria-pressed", String(selected)); });
     if (t === "tests") {
       body.innerHTML = `<div class="sec-h" style="margin-top:0"><div><h2>Pe capitole</h2><p>Testele 1–15 parcurg pe rând 1 și 2 Samuel, împreună cu ${esc(c.ntName)}</p></div></div>
         <div class="grid g3">${tests.slice(0, 15).map(t => testCard(id, t, h)).join("")}</div>

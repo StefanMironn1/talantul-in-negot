@@ -1,6 +1,6 @@
 // Service worker: aplicația merge și fără internet, iar la fiecare deschidere ia versiunea nouă de pe server.
 const CACHE = "talantul-v28";
-const CORE = ["./", "index.html", "css/app.css", "css/system.css", "css/journey.css", "js/theme.js", "js/config.js", "js/engine.js", "js/app.js", "js/data/bank_sam.js", "js/data/bank_nt.js", "js/data/bank_extra.js", "js/data/bank_extra2.js", "js/data/verses.js", "js/data/apocalipsa.js", "js/data/ghid_meta.js", "manifest.webmanifest", "icons/icon-192.png", "img/logo-mark.svg", "img/agape-full.svg", "img/agape-full-dark.svg", "img/journey-coin.webp"];
+const CORE = ["./", "index.html", "css/app.css", "css/system.css", "css/journey.css", "css/library.css", "js/theme.js", "js/config.js", "js/engine.js", "js/app.js", "js/data/bank_sam.js", "js/data/bank_nt.js", "js/data/bank_extra.js", "js/data/bank_extra2.js", "js/data/verses.js", "js/data/apocalipsa.js", "js/data/ghid_meta.js", "manifest.webmanifest", "icons/icon-192.png", "img/logo-mark.svg", "img/agape-full.svg", "img/agape-full-dark.svg", "img/journey-coin.webp"];
 const FONTS = [
   "fonts/fonts.css", "fonts/inter-latin-wght-normal.woff2", "fonts/inter-latin-ext-wght-normal.woff2",
   "fonts/instrument-serif-latin-400-normal.woff2", "fonts/instrument-serif-latin-ext-400-normal.woff2",
