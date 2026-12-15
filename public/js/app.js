@@ -254,6 +254,7 @@ function pageHome() {
   renderNav("home"); topbar({});
   const h = hist(), pc = prefCat(), vd = verseOfDay();
   const completed = Object.keys(h).filter(key => !key.includes(":v")).length;
+  const treasury = coinBalance();
   const resumed = resumeStudy(LS.get("tin_cur", null));
   const destination = pc ? `#c-${pc}` : "#teste";
   const steps = [
@@ -283,7 +284,7 @@ function pageHome() {
       <div class="journey-study-links">
         <a href="#plan">${I.book}<span>Plan de citire</span>${I.next}</a>
         <button id="recGo" type="button">${I.redo}<span>Recapitularea greșelilor</span>${I.next}</button>
-        <a href="#insigne">${I.star}<span>Insignele tale</span>${I.next}</a>
+        <a href="#insigne">${coinIcon()}<span>Insigne și monede${treasury ? ` · ${treasury}` : ""}</span>${I.next}</a>
         <a href="#clasament">${I.trophy}<span>Clasament</span>${I.next}</a>
       </div>
       ${LS.get(newsKey, false) ? "" : `<div class="journey-news"><span>Setul 2 este disponibil în bibliotecă, cu testele 21–35.</span><a id="homeNewsGo" href="${destination}">Vezi testele</a><button type="button" class="ib" id="homeNewsClose" aria-label="Închide anunțul">${I.x}</button></div>`}
@@ -740,21 +741,25 @@ function askFinish() {
   $("#no", sh.el).onclick = sh.close; $("#yes", sh.el).onclick = () => { sh.close(); finish(); };
 }
 function finish() {
+  if (S.finishing) return;
+  S.finishing = true;
   clearInterval(S.timer);
   const {T, items} = S.session, V = S.session.verse, sc = scoreAll(items, S.ans);
   const secs = Math.min(3600, Math.round((Date.now() - S.start) / 1000)), d = new Date().toISOString().slice(0, 10);
   S.last = {cat: T.cat, n: V ? +String(T.n).slice(1) : T.n, verse: V, practice: S.practice, items, ans: S.ans.slice(), sc, secs, name: S.name, d, id: Date.now()};
-  LS.set("tin_last", {cat: S.last.cat, n: S.last.n, verse: V, practice: S.practice, ans: S.last.ans, secs, name: S.name, d, id: S.last.id});
+  S.last.reward = awardCoins(S.attempt, correctCount(S.last));
+  LS.set("tin_last", {cat: S.last.cat, n: S.last.n, verse: V, practice: S.practice, ans: S.last.ans, secs, name: S.name, d, id: S.last.id, reward: S.last.reward});
   if (!V) items.forEach((it, i) => { if (["tf", "mc", "ms"].includes(it.sec) && it.q.id) wrongMark(it.q.id, sc.res[i].pts === sc.res[i].max); });
   S.last.grp = myGrp();
   saveHist(S.session.key, sc.total); LS.del("tin_cur");
+  S.resultFresh = true;
   go("#rezultat");
 }
 
 /* ---------- Rezultat ---------- */
 const tier = s => s >= 90 ? "high" : s >= 60 ? "mid" : "low";
 function message(s) {
-  if (s >= 90) return ["Excelent!", "„Bine, rob bun și credincios!” Ai strâns Cuvântul în inima ta."];
+  if (s >= 90) return ["Excelent!", "Ai răspuns bine. Poți continua cu următorul test sau reveni la pasajele de recitit."];
   if (s >= 75) return ["Foarte bine!", "Mai ai puțin până la punctajul maxim. Revizuiește greșelile și încearcă din nou."];
   if (s >= 60) return ["Bine!", "Ești pe drumul cel bun. Recitește capitolele unde ai greșit."];
   if (s >= 40) return ["Nu te descuraja", "Fiecare test te face mai puternic în Cuvânt. Citește din nou și revino."];
@@ -767,6 +772,40 @@ function decodePayload(p) { try { const a = new TextDecoder().decode(new Uint8Ar
 const shareUrl = L => `${location.origin}/r/${encodePayload({c: L.cat, t: L.n, s: L.sc.total, n: L.name || "", m: L.secs, d: L.d, p: SECTIONS.map(s => L.sc.per[s.k])})}`;
 const correctCount = L => L.items.reduce((a, it, i) => { const r = L.sc.res[i]; return a + (it.sec === "mt" ? r.pts / 2 : r.pts === r.max ? 1 : 0); }, 0);
 
+const COIN_PREFIX = "tin_reward_";
+function awardCoins(attempt, coins) {
+  const key = COIN_PREFIX + attempt;
+  const previous = LS.get(key, null);
+  if (Number.isSafeInteger(previous) && previous >= 0) return previous;
+  LS.set(key, coins);
+  return coins;
+}
+function coinBalance() {
+  try {
+    let total = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(COIN_PREFIX)) continue;
+      const count = LS.get(key, 0);
+      if (Number.isSafeInteger(count) && count > 0) total += count;
+    }
+    return total;
+  } catch (e) { return 0; }
+}
+const coinIcon = () => sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5.6"/><path d="M12 9v6M9 12h6"/>', 1.5);
+function resultSeal(score) {
+  return `<div class="journey-result-seal" role="img" aria-label="${score} din 100 de puncte">
+    <svg viewBox="0 0 270 250" aria-hidden="true" fill="none">
+      <path class="result-seal-thread" d="M0 125h9c24 0 32-20 32-40 0-35 45-59 86-59"/>
+      <circle class="result-seal-face" cx="139" cy="125" r="100"/>
+      <circle class="result-seal-edge" cx="139" cy="125" r="91" pathLength="100" stroke-dasharray=".38 1.62"/>
+      <circle class="result-seal-inner" cx="139" cy="125" r="78"/>
+      <path class="result-seal-star" d="M139 11l5 8-5 8-5-8Zm0 199 5 8-5 8-5-8ZM22 125l8-5 8 5-8 5Zm217 0 8-5 8 5-8 5Z"/>
+    </svg>
+    <span class="result-seal-value" aria-hidden="true"><b id="sn">${score}</b><span>din 100 de puncte</span></span>
+  </div>`;
+}
+
 function pageResult() {
   if (!S.last) { const l = LS.get("tin_last", null); if (!l) return go("#acasa", true);
     const ses = l.verse ? makeVerseSession(l.cat, l.n) : makeSession(l.cat, l.n); S.last = {...l, items: ses.items, sc: scoreAll(ses.items, l.ans)}; }
@@ -775,23 +814,27 @@ function pageResult() {
   const tName = V ? VERSE_MODES.find(m => m.k === L.n).name : `Testul ${L.n}`;
   renderNav(L.cat); topbar({back: `#c-${L.cat}`, title: `Rezultat · ${esc(tName)}`, sub: esc(c.name)});
   const [m1, m2] = message(score), [vr, vt] = pickVerse(score, L.cat + L.n + score);
-  const R = 76, CC = 2 * Math.PI * R;
   const all = L.items.map((it, i) => ({it, i, r: L.sc.res[i]})), wrong = all.filter(x => x.r.pts < x.r.max);
   const nextN = !V && L.n < c.tests ? L.n + 1 : null, nItems = V ? 10 : 31, corr = correctCount(L);
   const rows = V ? [{n: "Răspunsuri corecte", s: "10 întrebări × 10 p", p: score, m: 100}] : SECTIONS.map(s => ({n: `${s.roman}. ${s.short}`, s: `${s.n} itemi × ${s.per} p`, p: L.sc.per[s.k], m: L.sc.max[s.k]}));
-  content.innerHTML = `<div class="page fade">
-    <section class="res-hero">${ART}
-      <div class="ring" style="position:relative"><svg viewBox="0 0 176 176"><circle cx="88" cy="88" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="12"/>
-        <circle id="arc" cx="88" cy="88" r="${R}" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${CC}" stroke-dashoffset="${CC}" style="transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)"/>
-        <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E7B9C4"/></linearGradient></defs></svg>
-        <div class="v"><div><b id="sn">0</b><span>din 100 de puncte</span></div></div></div>
-      <div style="position:relative"><div class="eyebrow" style="color:#E7B9C4">${esc(c.name)} · ${esc(tName)}${L.practice && !V ? " · antrenament" : ""}</div>
-        <h1 style="margin-top:8px">${m1}</h1><p>${m2}</p>
-        <div class="facts"><div><b>${corr} / ${nItems}</b>răspunsuri corecte</div><div><b>${fmt(L.secs)}</b>timp</div><div><b>${new Date(L.d).toLocaleDateString("ro-RO", {day: "numeric", month: "short"})}</b>data</div></div>
-        <div class="acts"><button class="btn white lg" id="revBtn">Revizuiește răspunsurile</button>${nextN ? `<button class="btn light lg" id="nxBtn">Continuă studiul${I.next}</button>` : `<a class="btn light lg" href="#c-${L.cat}${V ? "-versete" : ""}">Continuă studiul${I.next}</a>`}</div></div>
+  const fresh = S.resultFresh;
+  S.resultFresh = false;
+  const badges = checkBadges(false);
+  const award = Number.isSafeInteger(L.reward) ? L.reward : null;
+  const balance = coinBalance();
+  content.innerHTML = `<div class="page journey-result">
+    <section class="res-hero journey-result-hero">
+      ${resultSeal(score)}
+      <div class="journey-result-summary">
+        <h1>${m1}</h1><p class="journey-result-meta">${esc(c.name)} · ${esc(tName)}${L.practice && !V ? " · antrenament" : ""}</p><p>${m2}</p>
+        <dl class="journey-result-facts"><div><dt>Itemi corecți</dt><dd>${corr} / ${nItems}</dd></div><div><dt>Timp</dt><dd>${fmt(L.secs)}</dd></div>
+          ${award === null ? "" : `<div class="journey-result-award"><dt>${coinIcon()}Monede câștigate</dt><dd><span class="visually-hidden">${award}</span><b id="coin-count" aria-hidden="true">${fresh ? 0 : award}</b></dd></div>`}</dl>
+        <div class="acts"><button class="btn primary lg" id="revBtn">Revizuiește răspunsurile</button>${nextN ? `<button class="btn lg" id="nxBtn">Continuă studiul${I.next}</button>` : `<a class="btn lg" href="#c-${L.cat}${V ? "-versete" : ""}">Continuă studiul${I.next}</a>`}</div>
+      </div>
     </section>
-    <div class="grid g2" style="margin-top:16px;align-items:start">
-      <div class="card chart"><h3 style="margin-bottom:8px">Punctaj pe secțiuni</h3>${rows.map(r => `<div class="bar"><div class="n">${r.n}<small>${r.s}</small></div><div class="tr"><i class="${r.p === r.m ? "full" : ""}" data-w="${r.p / r.m * 100}" style="width:0"></i></div><div class="pt">${r.p}/${r.m}</div></div>`).join("")}</div>
+    <a class="journey-collection-link" href="#insigne"><span>${coinIcon()}<span><b>${balance} ${balance === 1 ? 'monedă' : 'monede'} în colecție</b><small>${badges.length ? esc(badges.map(b => b.n).join(" · ")) : "Monede și insigne salvate pe acest dispozitiv"}</small></span></span>${I.next}</a>
+    <div class="grid g2 journey-result-details">
+      <section class="chart journey-score-chart"><h2>Punctaj pe secțiuni</h2>${rows.map(r => `<div class="bar"><div class="n">${r.n}<small>${r.s}</small></div><div class="tr"><i data-w="${r.p / r.m * 100}" style="width:${r.p / r.m * 100}%"></i></div><div class="pt">${r.p}/${r.m}</div></div>`).join("")}</section>
       <div class="grid" style="gap:16px">
         ${V ? "" : `<div class="card" id="rank"></div>`}
         ${V ? "" : `<div class="card pad"><h3>Distribuie rezultatul</h3><p class="muted" style="font-size:14px;margin:4px 0 16px">Trimite-l familiei sau prietenilor și provoacă-i să încerce și ei.</p>
@@ -799,19 +842,28 @@ function pageResult() {
         <div class="card verse-card"><q>${esc(vt)}</q><cite>${esc(vr)}</cite></div>
       </div>
     </div>
-    <div class="sec-h" id="revH"><div><h2>Revizuiește răspunsurile</h2><p>Fiecare întrebare are referința biblică, ca să poți citi pasajul.</p></div><div class="seg" id="rf"><button data-f="wrong" class="${S.reviewFilter === "wrong" ? "on" : ""}">Greșeli (${wrong.length})</button><button data-f="all" class="${S.reviewFilter === "all" ? "on" : ""}">Toate</button></div></div>
+    <div class="sec-h journey-review-head" id="revH" tabindex="-1"><div><h2>Revizuiește răspunsurile</h2><p>Vezi răspunsul corect și citește pasajul biblic.</p></div><div class="seg" id="rf" role="group" aria-label="Răspunsuri afișate"><button data-f="wrong" aria-pressed="${S.reviewFilter === "wrong"}" class="${S.reviewFilter === "wrong" ? "on" : ""}">De revăzut (${wrong.length})</button><button data-f="all" aria-pressed="${S.reviewFilter === "all"}" class="${S.reviewFilter === "all" ? "on" : ""}">Toate</button></div></div>
     <div class="card" id="rev"></div>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap"><button class="btn lg" id="rdBtn">${I.redo}Refă testul</button>${nextN ? `<button class="btn lg primary" id="nxBtn2">Testul ${nextN}${I.next}</button>` : ""}</div>
     ${V ? "" : `<div class="sec-h"><div><h2>Cei mai buni la acest test</h2></div></div><div id="ttop"><div class="card"><div class="skel"></div><div class="skel"></div></div></div>`}
     ${foot()}</div>`;
-  setTimeout(() => { $("#arc").style.strokeDashoffset = CC * (1 - score / 100); $$(".chart .tr i").forEach(i => i.style.width = i.dataset.w + "%"); }, 80);
-  animateNum($("#sn"), score);
-  if (score >= 90) confetti();
+  if (fresh && award !== null) {
+    animateNum($("#coin-count"), award);
+    if (award > 0) trialBurst($(".journey-result-award dd"), Math.min(12, Math.max(5, award)));
+  }
   const drawRev = () => { const list = S.reviewFilter === "wrong" ? wrong : all;
-    $("#rev").innerHTML = list.length ? list.map(x => reviewItem(x.it, L.ans[x.i], x.r)).join("") : `<div class="empty">Nicio greșeală. Ai răspuns corect la tot!</div>`; };
+    $("#rev").innerHTML = list.length ? list.map(x => reviewItem(x.it, L.ans[x.i], x.r)).join("") : `<div class="empty">Ai răspuns corect la toți itemii!</div>`;
+    bindReviewPassages($("#rev"));
+  };
   drawRev();
-  $$("#rf button").forEach(b => b.onclick = () => { S.reviewFilter = b.dataset.f; $$("#rf button").forEach(x => x.classList.toggle("on", x === b)); drawRev(); });
-  $("#revBtn").onclick = () => $("#revH").scrollIntoView({behavior: "smooth", block: "start"});
+  $$("#rf button").forEach(b => b.onclick = () => { S.reviewFilter = b.dataset.f; $$("#rf button").forEach(x => {
+    x.classList.toggle("on", x === b);
+    x.setAttribute("aria-pressed", x === b);
+  }); drawRev(); });
+  $("#revBtn").onclick = () => {
+    $("#revH").focus({preventScroll: true});
+    $("#revH").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start"});
+  };
   $("#rdBtn").onclick = () => startFlow(L.cat, L.n, V);
   $$("#nxBtn,#nxBtn2").forEach(b => b.onclick = () => startFlow(L.cat, nextN));
   if (V) return;
@@ -865,7 +917,55 @@ function copy(t, msg) {
     if (ok) toast(msg); else { const sh = sheet(`<h3>Copiază</h3><textarea class="field" style="height:120px;padding:12px" readonly>${esc(t)}</textarea><div class="acts"><button class="btn primary" id="ok">Gata</button></div>`, {center: true}); $("#ok", sh.el).onclick = sh.close; $("textarea", sh.el).select(); } };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(() => toast(msg), fb); else fb();
 }
-function animateNum(el, to) { const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / 1000); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function animateNum(el, to) {
+  if (!el) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to; return; }
+  const start = performance.now();
+  const draw = now => {
+    if (!el.isConnected) return;
+    const progress = Math.min(1, (now - start) / 850);
+    el.textContent = Math.round(to * (1 - (1 - progress) ** 3));
+    if (progress < 1) requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
+
+const REVIEW_BOOKS = {"1 Samuel": "1sam", "2 Samuel": "2sam", Iuda: "iuda", "1 Petru": "petru1", Filipeni: "filipeni", Galateni: "galateni", Evrei: "evrei"};
+function reviewPassage(ref) {
+  const parts = /^(1 Samuel|2 Samuel|Iuda|1 Petru|Filipeni|Galateni|Evrei)\s+(\d+)(?::([\d,\s–-]+))?$/.exec(ref);
+  if (!parts) return null;
+  const [, book, number, verseSpec] = parts;
+  if (!verseSpec && book !== "Iuda") return null;
+  const chapter = verseSpec ? +number : 1;
+  const verses = (verseSpec || number).split(",").flatMap(spec => {
+    const [start, end = start] = spec.split(/[-–]/).map(Number);
+    return start > 0 && end >= start && end - start < 80 ? Array.from({length: end - start + 1}, (_, i) => start + i) : [];
+  });
+  return verses.length ? {book: REVIEW_BOOKS[book], chapter, verses: [...new Set(verses)]} : null;
+}
+
+function bindReviewPassages(root) {
+  const requests = new Map();
+  $$(".journey-passage", root).forEach(panel => panel.addEventListener("toggle", async () => {
+    if (!panel.open || panel.dataset.loaded) return;
+    const passage = reviewPassage(panel.dataset.ref);
+    if (!passage) return;
+    panel.dataset.loaded = "true";
+    const body = $("[data-passage]", panel);
+    try {
+      if (!requests.has(passage.book)) requests.set(passage.book, gLoad("bib", passage.book));
+      const chapters = await requests.get(passage.book);
+      const lines = passage.verses.map(verse => [verse, chapters[passage.chapter - 1]?.[verse - 1]]).filter(([, text]) => text);
+      body.innerHTML = lines.length
+        ? `<blockquote>${lines.map(([verse, text]) => `<p><sup>${verse}</sup>${esc(text)}</p>`).join("")}</blockquote><cite>${esc(panel.dataset.ref)} · VDC</cite>`
+        : "Textul local pentru această referință nu este disponibil.";
+    } catch (e) {
+      requests.delete(passage.book);
+      delete panel.dataset.loaded;
+      body.textContent = "Pasajul nu s-a încărcat. Verifică legătura la internet și redeschide-l.";
+    }
+  }));
+}
 
 function reviewItem(it, a, r) {
   const L = ["a", "b", "c"], st = r.pts === r.max ? "ok" : r.pts > 0 ? "part" : "no";
@@ -889,9 +989,11 @@ function reviewItem(it, a, r) {
     ans = a && a.length ? `<span class="${r.pts ? "c" : "y"}">Ordinea ta: ${esc(a.map(pi => it.parts[it.order[pi]]).join(" "))}</span>` : `<span class="y">Fără răspuns</span>`;
     if (!r.pts) extra = `<div class="fix">${esc(it.q.text)}</div>`;
   }
-  return `<div class="rev"><span class="st ${st}">${st === "ok" ? OK : st === "part" ? HALF : NO}</span><div>
+  const passage = st !== "ok" && !it.kind && reviewPassage(it.q.ref);
+  return `<div class="rev"><span class="st ${st}" aria-hidden="true">${st === "ok" ? I.check : st === "part" ? I.info : I.book}</span><div>
     <div class="rq">${q}</div><div class="ra">${ans}</div>${extra}
-    <div class="rm"><span class="ref">${I.book}${esc(it.q.ref)}</span><span>${r.pts}/${r.max} puncte</span></div></div></div>`;
+    ${passage ? `<details class="journey-passage" data-ref="${esc(it.q.ref)}"><summary>${I.book}Citește ${esc(it.q.ref)}</summary><div data-passage aria-live="polite">Se încarcă pasajul…</div></details>` : ""}
+    <div class="rm">${passage ? "" : `<span class="ref">${I.book}${esc(it.q.ref)}</span>`}<span>${r.pts}/${r.max} puncte</span></div></div></div>`;
 }
 
 /* ---------- Rezultat distribuit ---------- */
@@ -900,15 +1002,11 @@ function pageShared(p) {
   renderNav(""); topbar({title: "Rezultat distribuit"});
   if (!o || !c || !(o.t >= 1 && o.t <= c.tests)) { content.innerHTML = `<div class="page narrow"><div class="card pad" style="text-align:center"><h2>Linkul nu este valid</h2><p><a class="btn primary" href="#acasa">Mergi la teste</a></p></div></div>`; return; }
   const [m1, m2] = message(o.s), [vr, vt] = pickVerse(o.s, o.c + o.t + o.s);
-  const R = 76, CC = 2 * Math.PI * R;
-  content.innerHTML = `<div class="page narrow fade">
-    <section class="res-hero">${ART}
-      <div class="ring" style="position:relative"><svg viewBox="0 0 176 176"><circle cx="88" cy="88" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="12"/>
-        <circle cx="88" cy="88" r="${R}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="${CC}" stroke-dashoffset="${CC * (1 - o.s / 100)}"/></svg>
-        <div class="v"><div><b>${o.s}</b><span>din 100 de puncte</span></div></div></div>
-      <div style="position:relative"><div class="eyebrow" style="color:#E7B9C4">${esc(c.name)} · Testul ${o.t}</div>
-        <h1 style="margin-top:8px">${o.n ? esc(o.n) : "Un prieten"} a obținut ${o.s} de puncte</h1><p>${m1} ${m2}</p>
-        <div class="acts"><button class="btn white lg" id="try">${I.play}Fă și tu testul acesta</button><a class="btn light lg" href="#teste">Toate testele</a></div></div>
+  content.innerHTML = `<div class="page narrow journey-result">
+    <section class="res-hero journey-result-hero">${resultSeal(o.s)}
+      <div class="journey-result-summary">
+        <h1>${o.n ? esc(o.n) : "Un prieten"} a terminat testul</h1><p class="journey-result-meta">${esc(c.name)} · Testul ${o.t}</p><p>${m1} ${m2}</p>
+        <div class="acts"><button class="btn primary lg" id="try">${I.play}Fă și tu testul acesta</button><a class="btn lg" href="#teste">Toate testele</a></div></div>
     </section>
     <div class="card chart" style="margin-top:16px"><h3 style="margin-bottom:8px">Punctaj pe secțiuni</h3>${SECTIONS.map((s, i) => `<div class="bar"><div class="n">${s.roman}. ${s.short}<small>${s.n} itemi × ${s.per} p</small></div><div class="tr"><i style="width:${(o.p[i] || 0) / (s.per * s.n) * 100}%"></i></div><div class="pt">${o.p[i] || 0}/${s.per * s.n}</div></div>`).join("")}</div>
     <div class="card verse-card" style="margin-top:16px"><q>${esc(vt)}</q><cite>${esc(vr)}</cite></div>${foot()}</div>`;
@@ -917,43 +1015,48 @@ function pageShared(p) {
 
 /* ---------- Imaginea pentru distribuire ---------- */
 const imgs = {};
-[["mark", "img/logo-mark-white.svg"], ["full", "img/agape-full.svg"]].forEach(([k, src]) => { const im = new Image(); im.onload = () => { imgs[k] = im; }; im.src = src; });
+[["mark", "img/logo-mark-white.svg"], ["markLight", "img/logo-mark.svg"], ["full", "img/agape-full.svg"]].forEach(([k, src]) => { const im = new Image(); im.onload = () => { imgs[k] = im; }; im.src = src; });
 function shareImage(L, vr, vt) {
   const Wd = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = Wd; cv.height = H; const g = cv.getContext("2d");
-  const c = CAT[L.cat], score = L.sc.total, F = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif", SF = "'Source Serif 4',Georgia,serif";
-  const bg = g.createLinearGradient(0, 0, Wd, H); bg.addColorStop(0, "#14233F"); bg.addColorStop(.6, "#1B2E52"); bg.addColorStop(1, "#24406B"); g.fillStyle = bg; g.fillRect(0, 0, Wd, H);
-  const rg = g.createRadialGradient(Wd, 0, 0, Wd, 0, 700); rg.addColorStop(0, "rgba(118,56,73,.6)"); rg.addColorStop(1, "rgba(118,56,73,0)"); g.fillStyle = rg; g.fillRect(0, 0, Wd, H);
-  g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 2; [420, 330, 240].forEach(r => { g.beginPath(); g.arc(Wd - 80, H - 120, r, 0, 7); g.stroke(); });
-  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const c = CAT[L.cat], score = L.sc.total;
+  const palette = getComputedStyle(document.documentElement);
+  const token = key => palette.getPropertyValue(key).trim();
+  const F = token("--font"), SF = token("--serif");
+  g.fillStyle = token("--bg"); g.fillRect(0, 0, Wd, H);
+  g.lineWidth = 2; g.strokeStyle = token("--line-2"); g.strokeRect(45, 45, Wd - 90, H - 90);
   g.textAlign = "center";
-  if (imgs.mark) g.drawImage(imgs.mark, Wd / 2 - 40, 90, 80, 80);
-  g.fillStyle = "#E7B9C4"; g.font = `600 26px ${F}`; g.fillText("TALANTUL ÎN NEGOȚ 2027 · AGAPE ATENA", Wd / 2, 225);
-  g.fillStyle = "rgba(255,255,255,.75)"; g.font = `500 32px ${F}`; g.fillText(`${c.name} · Testul ${L.n}`, Wd / 2, 285);
-  g.fillStyle = "#fff"; g.font = `700 60px ${F}`; g.fillText(L.name || "Rezultatul meu", Wd / 2, 370);
-  g.lineWidth = 26; g.strokeStyle = "rgba(255,255,255,.14)"; g.beginPath(); g.arc(Wd / 2, 600, 160, 0, 7); g.stroke();
-  const ag = g.createLinearGradient(Wd / 2 - 160, 440, Wd / 2 + 160, 760); ag.addColorStop(0, "#fff"); ag.addColorStop(1, "#E7B9C4");
-  g.strokeStyle = ag; g.lineCap = "round"; g.beginPath(); g.arc(Wd / 2, 600, 160, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(score, .5) / 100); g.stroke();
-  g.fillStyle = "#fff"; g.font = `700 140px ${F}`; g.fillText(String(score), Wd / 2, 645);
-  g.fillStyle = "rgba(255,255,255,.7)"; g.font = `500 30px ${F}`; g.fillText("din 100 de puncte", Wd / 2, 700);
-  g.fillStyle = "#fff"; g.font = `700 48px ${F}`; g.fillText(message(score)[0], Wd / 2, 870);
-  g.fillStyle = "rgba(255,255,255,.1)"; rr(110, 920, Wd - 220, 260, 28); g.fill();
-  g.fillStyle = "rgba(255,255,255,.92)"; g.font = `italic 400 32px ${SF}`;
-  const words = ("„" + vt.replace(/^„|”$/g, "") + "”").split(" "), lines = []; let line = "";
+  const mark = imgs[document.documentElement.dataset.theme === "dark" ? "mark" : "markLight"];
+  if (mark) g.drawImage(mark, Wd / 2 - 40, 90, 80, 80);
+  g.fillStyle = token("--gold"); g.font = `600 26px ${F}`; g.fillText("TALANTUL ÎN NEGOȚ 2027 · AGAPE ATENA", Wd / 2, 225);
+  g.fillStyle = token("--text-2"); g.font = `500 32px ${F}`; g.fillText(`${c.name} · Testul ${L.n}`, Wd / 2, 285);
+  g.fillStyle = token("--text"); g.font = `400 68px ${SF}`; g.fillText(L.name || "Rezultatul meu", Wd / 2, 370, Wd - 190);
+  g.strokeStyle = token("--gold"); g.beginPath(); g.moveTo(45, 600); g.bezierCurveTo(220, 600, 230, 482, 399, 482); g.stroke();
+  g.fillStyle = token("--gold-soft"); g.beginPath(); g.arc(Wd / 2, 600, 177, 0, 2 * Math.PI); g.fill(); g.stroke();
+  g.beginPath(); g.arc(Wd / 2, 600, 162, 0, 2 * Math.PI); g.stroke();
+  g.fillStyle = token("--text"); g.font = `400 148px ${SF}`; g.fillText(String(score), Wd / 2, 630);
+  g.fillStyle = token("--text-2"); g.font = `500 28px ${F}`; g.fillText("din 100 de puncte", Wd / 2, 685);
+  g.fillStyle = token("--text"); g.font = `400 58px ${SF}`; g.fillText(message(score)[0], Wd / 2, 867, Wd - 190);
+  g.fillStyle = token("--paper"); g.fillRect(110, 920, Wd - 220, 260);
+  g.fillStyle = token("--text"); g.font = `italic 400 38px ${SF}`;
+  const words = vt.replace(/^„|”$/g, "").split(" "), lines = []; let line = "";
   words.forEach(w => { const t = line ? line + " " + w : w; if (g.measureText(t).width > Wd - 320) { lines.push(line); line = w; } else line = t; }); if (line) lines.push(line);
   const shown = lines.slice(0, 4); if (lines.length > 4) shown[3] = shown[3].replace(/\s+\S+$/, "") + "…";
   const y0 = 1050 - (shown.length - 1) * 22; shown.forEach((l, i) => g.fillText(l, Wd / 2, y0 + i * 44));
-  g.fillStyle = "#E7B9C4"; g.font = `600 26px ${F}`; g.fillText(vr, Wd / 2, y0 + shown.length * 44 + 10);
-  g.fillStyle = "rgba(255,255,255,.55)"; g.font = `500 26px ${F}`; g.fillText(location.host || "talantul-agape-atena.vercel.app", Wd / 2, H - 70);
+  g.fillStyle = token("--gold"); g.font = `600 26px ${F}`; g.fillText(`${vr} · VDC`, Wd / 2, y0 + shown.length * 44 + 10);
+  g.fillStyle = token("--text-2"); g.font = `500 26px ${F}`; g.fillText(location.host || "talantul-agape-atena.vercel.app", Wd / 2, H - 78);
   return new Promise(res => cv.toBlob(res, "image/png"));
 }
 
 /* ---------- Confetti ---------- */
 function confetti() {
-  const cv = document.createElement("canvas"); cv.className = "confetti"; cv.width = innerWidth; cv.height = innerHeight; document.body.appendChild(cv);
-  const g = cv.getContext("2d"), cols = ["#14233F", "#763849", "#C29A3B", "#2C4A7A", "#E7B9C4"];
-  const P = Array.from({length: 120}, () => ({x: innerWidth / 2 + (Math.random() - .5) * 160, y: innerHeight * .3, vx: (Math.random() - .5) * 14, vy: -Math.random() * 13 - 4, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6}));
-  let f = 0; const step = () => { g.clearRect(0, 0, cv.width, cv.height); P.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .42; p.vx *= .99; p.a += .2; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * .6); g.restore(); });
-    if (f++ < 150) requestAnimationFrame(step); else cv.remove(); }; step();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  $(".journey-celebration")?.remove();
+  const anchor = document.createElement("span");
+  anchor.className = "journey-celebration";
+  anchor.setAttribute("aria-hidden", "true");
+  document.body.append(anchor);
+  trialBurst(anchor, 13);
+  setTimeout(() => anchor.remove(), 780);
 }
 
 /* ---------- Memorare · Apocalipsa 1–5 ---------- */
@@ -2138,15 +2241,13 @@ function badgeStats() {
     qz: !!LS.get("tin_f_qz", false), memo: Object.keys(mh).length, memoHard: Object.keys(mh).some(k => k.endsWith(":3") && mh[k].best >= 90),
     duel: !!LS.get("tin_f_duel", false), recClean: !!LS.get("tin_f_rec", false), qotd: Object.keys(LS.get("tin_qotd", {})).length, cine: !!LS.get("tin_f_cine", false), av: !!myAv()};
 }
-const badgeArt = (b, on) => `<span class="badge ${on ? "on" : ""}" style="--bc:${b.c}">${glyph(b.gl || b.g)}</span>`;
-function checkBadges() {
+const badgeArt = (b, on) => `<span class="badge journey-badge ${on ? "on" : ""}">${glyph(b.gl || b.g)}</span>`;
+function checkBadges(announce = true) {
   const s = badgeStats(), got = LS.get("tin_badges", {}), fresh = BADGES.filter(b => !got[b.k] && b.t(s));
-  if (!fresh.length) return;
+  if (!fresh.length) return fresh;
   fresh.forEach(b => got[b.k] = Date.now()); LS.set("tin_badges", got);
-  const b = fresh[0];
-  setTimeout(() => { const sh = sheet(`<div style="text-align:center">${badgeArt(b, true).replace('class="badge on"', 'class="badge on big"')}<div class="eyebrow" style="margin-top:16px">Insignă nouă${fresh.length > 1 ? ` (+${fresh.length - 1})` : ""}</div><h2 style="margin:6px 0 4px">${esc(b.n)}</h2><p class="muted" style="margin:0">${esc(b.d)}</p>
-    <div class="acts" style="justify-content:center"><a class="btn" href="#insigne">Toate insignele</a><button class="btn primary" id="bOk">Mulțumesc!</button></div></div>`, {center: true});
-    $("#bOk", sh.el).onclick = sh.close; $("a", sh.el).addEventListener("click", sh.close); confetti(); }, 700);
+  if (announce) toast(fresh.length === 1 ? `Insignă nouă · ${fresh[0].n}` : `${fresh.length} insigne noi. Le găsești în colecție.`);
+  return fresh;
 }
 function badgesStrip() {
   const got = LS.get("tin_badges", {}), n = BADGES.filter(b => got[b.k]).length;
@@ -2154,12 +2255,21 @@ function badgesStrip() {
     <div class="hs"><div class="bstrip">${BADGES.map(b => `<a class="bitem ${got[b.k] ? "on" : ""}" href="#insigne">${badgeArt(b, got[b.k])}<b>${esc(b.n)}</b></a>`).join("")}</div></div>`;
 }
 function pageBadges() {
-  renderNav("home"); topbar({back: "#acasa", title: "Insignele tale"});
-  const got = LS.get("tin_badges", {}), s = badgeStats();
-  content.innerHTML = `<div class="page fade"><div class="hello"><div><div class="eyebrow">Insigne</div><h1 style="margin-top:6px">${BADGES.filter(b => got[b.k]).length} din ${BADGES.length}</h1><p class="lead">Le câștigi învățând: teste, zile la rând, capitole citite, memorare și dueluri.</p></div>
-    <div class="streak big ${streak().today ? "on" : ""}"><span>🔥</span><b>${streak().n}</b><small>zile la rând</small></div></div>
-    <div class="bgrid">${BADGES.map(b => `<div class="card bcard ${got[b.k] ? "on" : ""}">${badgeArt(b, got[b.k])}<div><b>${esc(b.n)}</b><p>${esc(b.d)}</p>${got[b.k] ? `<small class="ok">${I.check}${new Date(got[b.k]).toLocaleDateString("ro-RO", {day: "numeric", month: "short"})}</small>` : `<small>De câștigat</small>`}</div></div>`).join("")}</div>
-    <p class="note">Insignele se păstrează pe acest telefon. Seria cea mai lungă: ${s.streak} ${s.streak === 1 ? "zi" : "zile"}.</p>${foot()}</div>`;
+  renderNav("home"); topbar({back: "#acasa", title: "Colecția ta"});
+  checkBadges(false);
+  const got = LS.get("tin_badges", {}), stats = badgeStats(), current = streak().n;
+  const count = BADGES.filter(b => got[b.k]).length;
+  content.innerHTML = `<div class="page journey-collection">
+    <header class="journey-collection-intro"><h1>Colecția ta</h1><p class="lead">Monedele și insignele se păstrează pe acest dispozitiv. Câștigi o monedă pentru fiecare item corect dintr-un test terminat.</p></header>
+    <dl class="journey-collection-stats">
+      <div><dt>${coinIcon()}Monede</dt><dd>${coinBalance()}</dd></div>
+      <div><dt>${glyph("flame")}Zile la rând</dt><dd>${current}</dd></div>
+      <div><dt>${I.star}Insigne</dt><dd>${count}<small> / ${BADGES.length}</small></dd></div>
+    </dl>
+    <p class="note">Seria cea mai lungă: ${stats.streak} ${stats.streak === 1 ? "zi" : "zile"}.</p>
+    <h2>Insigne de studiu</h2>
+    <ul class="journey-badge-list">${BADGES.map(b => `<li class="bcard ${got[b.k] ? "on" : ""}">${badgeArt(b, got[b.k])}<div><b>${esc(b.n)}</b><p>${esc(b.d)}</p>${got[b.k] ? `<small class="ok">${I.check}Obținută pe ${new Date(got[b.k]).toLocaleDateString("ro-RO", {day: "numeric", month: "short"})}</small>` : `<small>De câștigat</small>`}</div></li>`).join("")}</ul>
+    ${foot()}</div>`;
 }
 
 /* ---------- Săgeți pentru rândurile care se derulează orizontal ---------- */
