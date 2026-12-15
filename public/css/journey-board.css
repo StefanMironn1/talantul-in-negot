@@ -47,6 +47,7 @@
 .board-personal svg { width: 19px; height: 19px; color: var(--gold); }
 .board-personal strong { font: 400 2.3rem/.9 var(--serif); }
 .board-personal span:last-child { margin-inline-start: auto; font-size: 13px; }
+.board-personal-absent { color: var(--text-2); font-size: 13px; }
 
 .board-stage {
   padding: clamp(20px, 5vw, 64px) clamp(10px, 5vw, 64px) 0;
@@ -159,6 +160,7 @@
 
 @media (max-width: 600px) {
   .board-heading { grid-template-columns: minmax(0, 1fr); }
+  .board-category-title { margin-top: 20px; }
   .board-index-category { grid-template-columns: minmax(0, 1fr); }
   .board-stage { padding-inline: 6px; }
   .board-podium { min-height: 177px; }

@@ -284,3 +284,5 @@
   .journey-collection-stats dt { font-size: .72rem; }
   .journey-collection-stats svg { width: 15px; height: 15px; }
 }
+.journey-badge-list .bcard:not(.on) { opacity: 1; }
+.journey-badge-list .bcard:not(.on) .journey-badge { opacity: .7; }

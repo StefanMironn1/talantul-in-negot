@@ -83,5 +83,15 @@ function syncJourney(force = false) {
 if (content) {
   new MutationObserver(() => syncJourney()).observe(content, { childList: true });
   motion.addEventListener('change', () => syncJourney(true));
+  window.addEventListener('talant:navigate', () => {
+    if (!motion.matches) return;
+    const page = content.firstElementChild;
+    if (!page || page.matches('.tw, .testing')) return;
+    import('./journey-transition.js').then(({ transitionIn }) => {
+      if (page.isConnected && motion.matches) transitionIn(page);
+    }).catch(() => {
+      // Navigation and focus do not require animation support.
+    });
+  });
   syncJourney();
 }

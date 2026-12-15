@@ -30,6 +30,39 @@
   --bad: #83462c;
   --bad-t: #f6e7d8;
   --warn: #775619;
+  --on-ok: var(--surface);
+  --on-bad: var(--surface);
+  --on-art: #fff3da;
+  --art-ink: #19253d;
+  --g-land: #eee5d3;
+  --g-sea: #ced9e4;
+  --g-sea2: #8098ae;
+  --print-paper: #fffdf8;
+  --print-field: #f0eadf;
+  --print-ink: #19253d;
+  --print-muted: #54525a;
+  --print-accent: #775619;
+  --print-rule: #ae9b77;
+  --avatar-ink: #243856;
+  --avatar-slate: #465c74;
+  --avatar-iron: #354752;
+  --avatar-umber: #744d23;
+  --avatar-ochre: #795b27;
+  --avatar-earth: #63503c;
+  --scene-dawn: #f0d7b8;
+  --scene-horizon: #acbbd4;
+  --scene-day: #e7e1d3;
+  --scene-air: #c6d6e5;
+  --scene-dusk: #d7a878;
+  --scene-twilight: #7586a3;
+  --scene-night-ridge: #1b2948;
+  --scene-night-slope: #151f37;
+  --scene-night-ground: #10172a;
+  --scene-cave: #080f1c;
+  --scene-stream: #94bad8;
+  --scene-sea: #7fa8c8;
+  --scene-sun: #ffda95;
+  --scene-halo: #ffe3a8;
   --silver: #5e6876;
   --bronze: #845033;
   --gold-metal: #e9bd64;
@@ -84,6 +117,11 @@ html[data-theme="dark"] {
   --bad: #ffd1b6;
   --bad-t: #49304a;
   --warn: #f2cf89;
+  --on-ok: var(--night);
+  --on-bad: var(--night);
+  --g-land: #263348;
+  --g-sea: #182b44;
+  --g-sea2: #52779c;
   --silver: #cbd6e8;
   --bronze: #e8b99d;
   --burg: #ffc2d1;
@@ -161,6 +199,9 @@ body.testing .site-nav { visibility: hidden; }
 .tab-icon { display: grid; place-items: center; }
 .tab-icon svg { width: 20px; height: 20px; }
 .scrim { background: var(--shade-dim); }
+.sheet:focus { outline: none; }
+.dot { background: var(--gold); }
+.ib { min-width: 44px; min-height: 44px; }
 .foot a { text-decoration: underline; text-underline-offset: .15em; }
 
 @media (max-width: 860px) {

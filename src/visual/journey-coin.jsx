@@ -150,11 +150,11 @@ function JourneyCoin({ art, colors, mobile, onReady, onSlow, portrait }) {
     coin.position.y = Math.sin(elapsed.current * 1.1) * .035;
     dust.current.rotation.z = elapsed.current * .019;
 
-    if (elapsed.current > 1.2 && delta < .22 && document.visibilityState === 'visible') {
+    if (elapsed.current > .8 && document.visibilityState === 'visible') {
       const sample = timing.current;
-      sample.seconds += delta;
+      sample.seconds += Math.min(delta, 1);
       sample.frames++;
-      if (sample.frames >= 42) {
+      if (sample.seconds >= .9) {
         sample.slowWindows = sample.seconds / sample.frames > .052 ? sample.slowWindows + 1 : 0;
         sample.frames = 0;
         sample.seconds = 0;

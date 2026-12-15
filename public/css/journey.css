@@ -259,7 +259,7 @@ html[data-theme="dark"] {
   font: 400 clamp(2.2rem, 6vw, 6rem)/.97 var(--serif);
   text-wrap: pretty;
 }
-.journey-verse-page cite { margin-block-start: 1.6rem; color: var(--journey-thread); font-size: .95rem; font-style: normal; font-weight: 650; }
+.journey-verse-page cite { margin-block-start: 1.6rem; color: var(--focus); font-size: .95rem; font-style: normal; font-weight: 650; }
 
 .journey-study { margin-block: clamp(48px, 8vw, 104px) clamp(30px, 5vw, 70px); display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 24px clamp(36px, 8vw, 115px); }
 .journey-study-title { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -279,6 +279,36 @@ html[data-theme="dark"] {
 .journey-news a { display: inline-flex; align-items: center; min-height: 44px; margin-inline-start: auto; font-weight: 600; white-space: nowrap; }
 .journey-news button { width: 44px; min-width: 44px; height: 44px; }
 .journey-exercise { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+
+.study-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(16px, 5vw, 72px); padding: clamp(24px, 5vw, 75px) 0; border-block: 1px solid var(--line); background: transparent; }
+.study-heading .lead { max-width: 46ch; }
+.study-emblem { display: grid; place-items: center; width: clamp(68px, 17vw, 214px); aspect-ratio: 1; background: var(--journey-field); color: var(--journey-thread); border-radius: 50%; outline: 1px solid var(--journey-thread); outline-offset: -9px; }
+.study-emblem svg { width: 61%; height: 61%; stroke-width: 1.4; }
+.study-guide-progress { display: inline-flex; gap: 7px; align-items: center; margin-top: 20px; color: var(--text-2); }
+.study-guide-progress svg { width: 17px; height: 17px; color: var(--gold); }
+.study-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 24px 0; border-block: 1px solid var(--line); }
+.study-ledger > div { padding: clamp(10px, 2.4vw, 26px); }
+.study-ledger > div + div { border-inline-start: 1px solid var(--line); }
+.study-ledger dt { font-size: 13px; color: var(--text-2); }
+.study-ledger dd { margin: 3px 0 0; font: 400 clamp(29px, 4vw, 52px)/1 var(--serif); }
+.study-ledger small { font: 500 11px/1 var(--font); color: var(--text-2); }
+.study-methods { margin-top: 16px; align-items: start; }
+.study-method-list { border-block: 1px solid var(--line-2); }
+.study-method-list .mmode { width: 100%; background: none; border: 0; border-radius: 0; color: var(--text); padding: 14px 6px; }
+.study-method-list .mmode + .mmode { border-top: 1px solid var(--line); }
+.study-method-list .mmode:hover { color: var(--text); background: var(--accent-soft); transform: none; box-shadow: none; }
+.study-method-list .mm-ic, .vmic { display: grid; place-items: center; }
+.study-method-list .mm-ic svg, .vmic svg, .streak svg { width: 21px; height: 21px; }
+.study-chapters > .card { border-radius: var(--r-s); }
+.study-page .mgrid { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+.study-page .mgrid .mv { min-height: 44px; min-width: 44px; width: 100%; margin: 0; font-size: 13px; }
+.study-page .gdots .gdot { min-width: 44px; min-height: 44px; }
+.study-page .gch, .study-page .mlvb { min-height: 44px; }
+.site-footer { display: grid; grid-template-columns: minmax(160px, .75fr) minmax(0, 1.5fr); text-align: left; align-items: start; gap: 15px 40px; padding: 23px 0 4px; border-top: 1px solid var(--line-2); }
+.site-footer .wm { max-width: 145px; }
+.site-footer-copy p { margin: 0 0 8px; max-width: 69ch; }
+.site-footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+.site-footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
 
 @media (max-width: 760px) {
   .journey-hero { grid-template-columns: 1fr; min-block-size: 0; }
@@ -305,6 +335,10 @@ html[data-theme="dark"] {
   .journey-news span { flex-basis: 100%; padding-top: 8px; }
   .journey-news a { margin-inline-start: 0; }
   .journey-news button { margin-inline-start: auto; }
+  .study-heading { grid-template-columns: 1fr; }
+  .study-emblem { display: none; }
+  .study-ledger dt { font-size: 11px; }
+  .study-methods, .site-footer { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {

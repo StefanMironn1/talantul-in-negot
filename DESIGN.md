@@ -10,14 +10,14 @@ Centrul identității este talantul de aur, exprimat prin monedă, gravură, lum
 
 | Rol | Tema deschisă | Tema întunecată |
 | --- | --- | --- |
-| Fundal | Crem `#F5F1E8` | Navy profund |
-| Text | Navy, cu trepte de contrast pentru text secundar | Crem luminos, cu trepte de contrast pentru text secundar |
-| Acțiune, stare activă și progres | Auriu, cu o nuanță suficient de închisă pentru contrast | Burgundy, cu contrast explicit pentru etichete și focus |
-| Metal și ornament | Auriu cald | Auriu cu reflexii pe fundal navy |
+| Fundal (`--bg`) | Crem `#F5F1E8` | Navy profund `#10192C` |
+| Text (`--text`) | Navy `#19253D` | Crem luminos `#F8EFDB` |
+| Acțiune și stare activă (`--accent`) | Auriu `#D7AB53` | Burgundy `#963855` |
+| Fir, metal și ornament (`--gold` și `--journey-thread`) | Aur cald și contrastant | Aur luminos pe fundal navy |
 
 - Definește culorile prin tokenuri semantice, inclusiv stările de răspuns, metalele de podium și materialul și luminile scenei 3D. Burgundy este rezervat temei întunecate.
 - Alegerea manuală este `Deschisă`, `Întunecată` sau `Automată`. Setarea se păstrează local. Aplică tema efectivă înainte de prima randare și urmărește schimbarea sistemului în modul automat.
-- Folosește o singură familie serif pentru titluri și o singură familie sans pentru interfață, ambele cu diacritice românești. Titlurile au scară clară, întrebările au spațiu de lectură, iar metadatele rămân lizibile.
+- Titlurile și întrebările folosesc Instrument Serif. Inter deservește controalele și textul funcțional. Ambele familii sunt găzduite local, cu subseturi care acoperă diacriticele românești.
 
 ## Experiența pe ecrane
 
@@ -30,6 +30,7 @@ Centrul identității este talantul de aur, exprimat prin monedă, gravură, lum
 ## Mișcare și accesibilitate
 
 - React și Three.js cu React Three Fiber și drei pentru scena de aur. Moneda se rotește lent și răspunde la deget, mouse și scroll. Particulele sunt rare. Scena se încarcă lazy, are rezoluție mai mică pe telefon și cedează locul imaginii statice dacă WebGL lipsește sau performanța este slabă.
+- `public/img/journey-coin.webp` este redată din aceeași geometrie Three.js prin `renderCoinPortrait` din `src/visual/journey-coin.jsx`. Varianta mobilă folosește un raport de pixeli de 1 și lumină directă. Browserul poate păstra imaginea statică la mișcare redusă sau economisirea datelor.
 - Lenis și GSAP/ScrollTrigger susțin povestea pe Acasă. Motion susține tranzițiile și micro-interacțiunile. Modul cu mișcare redusă afișează conținutul complet, progresul și feedbackul fără mișcare inutilă. Derularea și gesturile native rămân disponibile în test.
 - Folosește ținte de minimum 44 × 44 px, focus vizibil, contrast în ambele teme și feedback care rămâne clar și fără culoare. Evită gradienții violeți generici, șabloanele repetate de carduri albe, emojiurile ca iconițe și folosirea uniformă a umbrelor sau a colțurilor rotunjite.
 

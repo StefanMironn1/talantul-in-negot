@@ -17,7 +17,7 @@ const normName = s => String(s || "").trim().replace(/\s+/g, " ");
 const nameKey = s => normName(s).toLowerCase();
 const fmt = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const tile = (c, cls = "") => categorySeal(c, cls);
-function shade(hex) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.round(v * .72)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+const shade = color => `color-mix(in srgb, ${color} 72%, var(--art-ink))`;
 
 /* ---------- Supabase (clasament) ---------- */
 const RANK_TTL = { get_leaderboard: 30000, get_podium: 40000, get_test_top: 20000 };
@@ -90,7 +90,7 @@ const doneIn = (h, c) => Object.keys(h).filter(k => k.startsWith(c.id + ":") && 
 const prefCat = () => CAT[LS.get("tin_cat", "")] ? LS.get("tin_cat", "") : null;
 
 /* ---------- Simboluri ---------- */
-const sv = (d, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const sv = (d, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
 const I = {
   back: sv('<path d="M15 18l-6-6 6-6"/>', 2.2), next: sv('<path d="M9 18l6-6-6-6"/>', 2.2), chev: sv('<path d="M9 18l6-6-6-6"/>', 2),
   sun: sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
@@ -113,11 +113,14 @@ const I = {
   chart: sv('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   star: sv('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'),
   play: sv('<path d="M8 5v14l11-7z"/>'),
+  mic: sv('<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22m-3 0h6"/>'),
+  edit: sv('<path d="M15 5l4 4M4 20l1-5L16 4a2.1 2.1 0 0 1 4 4L9 19z"/>'),
+  fullscreen: sv('<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>'),
   dl: sv('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>')
 };
-const W = w => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${w}</svg>`;
+const W = w => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${w}</svg>`;
 const OK = W('<path d="M5 12.5l4.5 4.5L19 7"/>'), NO = W('<path d="M7 7l10 10M17 7L7 17"/>'), HALF = W('<path d="M6 12h12"/>');
-const ART = `<svg class="art" viewBox="0 0 400 400" fill="none" stroke="#fff" stroke-width="1.2"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="110"/><circle cx="200" cy="200" r="70"/><path d="M200 10v380M10 200h380" stroke-dasharray="2 8"/><path d="M200 120v160M150 175h100" stroke-width="10" stroke-linecap="round"/></svg>`;
+const ART = `<svg class="art" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="110"/><circle cx="200" cy="200" r="70"/><path d="M200 10v380M10 200h380" stroke-dasharray="2 8"/><path d="M200 120v160M150 175h100" stroke-width="10" stroke-linecap="round"/></svg>`;
 
 /* ---------- Temă ---------- */
 const THEME = window.TIN_THEME;
@@ -209,16 +212,57 @@ function openMenu() {
   $("#mInst", sh.el).onclick = () => { sh.close(); installApp(); }; $("#mUpd", sh.el).onclick = () => { sh.close(); checkUpdate(true); };
   $$("a", sh.el).forEach(a => a.addEventListener("click", sh.close));
 }
-function toast(msg, ms = 2600) { $$(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function toast(msg, ms = 2600) {
+  $$(".toast").forEach(t => t.remove());
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.setAttribute("role", "status");
+  document.body.appendChild(t);
+  requestAnimationFrame(() => { t.textContent = msg; });
+  setTimeout(() => t.remove(), ms);
+}
+const openSheets = [];
 function sheet(html, opts = {}) {
   const sc = document.createElement("div"); sc.className = "scrim" + (opts.center ? " center" : "");
-  sc.innerHTML = `<div class="sheet">${html}</div>`; document.body.appendChild(sc);
-  const close = () => sc.remove();
+  const trigger = document.activeElement;
+  const prior = openSheets.at(-1)?.el;
+  sc.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+  const dialog = sc.firstElementChild;
+  dialog.setAttribute("aria-label", opts.label || $("h1,h2,h3", dialog)?.textContent.trim() || "Opțiuni");
+  document.body.appendChild(sc);
+  $("#app").inert = true;
+  if (prior) prior.inert = true;
+  const close = (restoreFocus = true) => {
+    const index = openSheets.findIndex(item => item.el === sc);
+    if (index < 0) return;
+    openSheets.splice(index, 1);
+    sc.remove();
+    const current = openSheets.at(-1)?.el;
+    if (current) current.inert = false;
+    else $("#app").inert = false;
+    if (restoreFocus && trigger?.isConnected && !trigger.closest("[inert]")) trigger.focus({preventScroll: true});
+  };
+  openSheets.push({el: sc, close});
   sc.addEventListener("click", e => { if (e.target === sc) close(); });
+  sc.addEventListener("keydown", event => {
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); return; }
+    if (event.key !== "Tab") return;
+    const focusable = $$("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])", dialog)
+      .filter(el => el.getClientRects().length);
+    const first = focusable[0], last = focusable.at(-1);
+    if (!first || document.activeElement === dialog || document.activeElement === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last || dialog : first || dialog).focus();
+    }
+  });
+  // Focus the dialog rather than an input so mobile does not open the keyboard unprompted.
+  dialog.focus({preventScroll: true});
   return {el: sc, close};
 }
-const DISCL = `Platformă personală, realizată de <b>${esc(C.author)}</b> pentru <b>${esc(C.church)}</b>. Nu este afiliată sub nicio formă cu site-ul oficial sau cu organizatorii concursului Talantul în Negoț. Pentru regulament, bibliografie și informații oficiale, intră pe <a href="https://talantulinnegot.com" target="_blank" rel="noopener">talantulinnegot.com</a>.`;
-const foot = () => `<div class="foot">${wordmark()}<br>© ${C.year} <b>${esc(C.author)}</b> · Realizat pentru <b>${esc(C.church)}</b><br>${DISCL}<br>Textul biblic: Biblia Cornilescu revizuită (VDC), folosit doar pentru studiu. Verifică mereu în Biblie. · <a href="#despre">Despre concurs</a> · versiunea ${esc(C.version)}</div>`;
+const DISCLOSURE = `Platformă personală, realizată de <b>${esc(C.author)}</b> pentru <b>${esc(C.church)}</b>. Platforma nu este afiliată site-ului oficial sau organizatorilor concursului Talantul în Negoț.`;
+const OFFICIAL = 'https://talantulinnegot.com';
+const DISCL = `${DISCLOSURE} Pentru regulament, bibliografie și informații oficiale, intră pe <a href="${OFFICIAL}" target="_blank" rel="noopener">talantulinnegot.com</a>.`;
+const foot = () => `<footer class="foot site-footer"><div class="site-footer-brand">${wordmark()}<div>© ${C.year} <b>${esc(C.author)}</b></div></div><div class="site-footer-copy"><p>${DISCLOSURE}</p><p>Biblia Cornilescu revizuită (VDC) · versiunea ${esc(C.version)}</p><div class="site-footer-links"><a href="#despre">Despre concurs</a><a href="${OFFICIAL}" target="_blank" rel="noopener">Site-ul oficial</a></div></div></footer>`;
 
 /* ---------- Navigare ---------- */
 let CUR = location.hash || "#acasa";
@@ -226,6 +270,8 @@ function go(h, replace) {
   CUR = h;
   if (!EMBED) { try { if (location.hash !== h) history[replace ? "replaceState" : "pushState"](null, "", h); } catch (e) {} }
   route();
+  content.focus({preventScroll: true});
+  window.dispatchEvent(new Event("talant:navigate"));
 }
 document.addEventListener("click", e => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -276,7 +322,8 @@ function catCard(c, h) {
   return `<a class="seal-card" href="#c-${c.id}">${categorySeal(c)}<span class="seal-copy"><strong>${esc(c.name)}</strong><small>${esc(c.ntName)}</small></span><span class="seal-progress"><small>${done} din ${c.tests} teste</small>${I.chev}</span></a>`;
 }
 function verseOfDay() {
-  const all = Object.values(window.VERSES).flat(); const day = Math.floor(Date.now() / 864e5);
+  const all = Object.values(window.VERSES).flat(), today = new Date();
+  const day = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 864e5;
   return all[day % all.length];
 }
 
@@ -495,7 +542,7 @@ function boardPodium(rows) {
 
 function boardOwnPosition(rows) {
   const own = rows.find(currentRankPlayer);
-  if (!own) return "";
+  if (!own) return S.name ? `<p class="board-personal board-personal-absent">Locul tău nu apare în lista afișată pentru această categorie.</p>` : "";
   return `<div class="board-personal"><span>${I.trophy} Locul tău</span><strong>${rankPosition(own)}</strong>
     <span>${rankNumber.format(own.total)} puncte · ${rankTestCount(own)}</span></div>`;
 }
@@ -573,7 +620,7 @@ async function loadAllBoards(el) {
 function pageBoard(cat) {
   renderNav("board"); topbar({title: "Clasament", sub: cat ? esc(CAT[cat].name) : ""});
   content.innerHTML = `<div class="page board-page">
-    <header class="board-heading"><div><h1>Clasament</h1><p class="lead">Clasarea ține cont de suma celor mai bune scoruri la testele parcurse în fiecare categorie.</p></div>
+    <header class="board-heading"><div><h1>Clasament</h1><p class="lead">Se adună cel mai bun scor de la fiecare test din categorie.</p></div>
       <div class="board-category-filter"><label for="board-category">Categoria de vârstă</label><select class="field" id="board-category">
         <option value=""${cat ? "" : " selected"}>Toate categoriile</option>
         ${CATS.map(category => `<option value="${category.id}"${cat === category.id ? " selected" : ""}>${esc(category.name)}</option>`).join("")}</select></div></header>
@@ -891,7 +938,7 @@ function message(s) {
   if (s >= 75) return ["Foarte bine!", "Mai ai puțin până la punctajul maxim. Revizuiește greșelile și încearcă din nou."];
   if (s >= 60) return ["Bine!", "Ești pe drumul cel bun. Recitește capitolele unde ai greșit."];
   if (s >= 40) return ["Nu te descuraja", "Fiecare test te face mai puternic în Cuvânt. Citește din nou și revino."];
-  return ["Curaj, încearcă din nou", "Citește capitolele cu atenție; vei vedea cum crește punctajul."];
+  return ["Curaj, încearcă din nou", "Începe cu răspunsurile de revăzut și recitește pasajele biblice care te ajută."];
 }
 const pickVerse = (score, seed) => { const a = ENC[tier(score)]; return a[Math.floor(rngFor("v" + seed)() * a.length)]; };
 const encodePayload = o => [...new TextEncoder().encode([o.c, o.t, o.s, o.m, o.d, o.p.join("."), o.n].join("|"))].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -957,7 +1004,7 @@ function pageResult() {
         <h1>${m1}</h1><p class="journey-result-meta">${esc(c.name)} · ${esc(tName)}${L.practice && !V ? " · antrenament" : ""}</p><p>${m2}</p>
         <dl class="journey-result-facts"><div><dt>Itemi corecți</dt><dd>${corr} / ${nItems}</dd></div><div><dt>Timp</dt><dd>${fmt(L.secs)}</dd></div>
           ${award === null ? "" : `<div class="journey-result-award"><dt>${coinIcon()}Monede câștigate</dt><dd><span class="visually-hidden">${award}</span><b id="coin-count" aria-hidden="true">${fresh ? 0 : award}</b></dd></div>`}</dl>
-        <div class="acts"><button class="btn primary lg" id="revBtn">Revizuiește răspunsurile</button>${nextN ? `<button class="btn lg" id="nxBtn">Continuă studiul${I.next}</button>` : `<a class="btn lg" href="#c-${L.cat}${V ? "-versete" : ""}">Continuă studiul${I.next}</a>`}</div>
+        <div class="acts"><button class="btn primary lg" id="revBtn">Revizuiește răspunsurile</button>${nextN ? `<button class="btn lg" id="nxBtn">Începe testul ${nextN}${I.next}</button>` : `<a class="btn lg" href="#c-${L.cat}${V ? "-versete" : ""}">${V ? "Înapoi la versete" : "Înapoi la categorie"}${I.next}</a>`}</div>
       </div>
     </section>
     <a class="journey-collection-link" href="#insigne"><span>${coinIcon()}<span><b>${balance} ${balance === 1 ? 'monedă' : 'monede'} în colecție</b><small>${badges.length ? esc(badges.map(b => b.n).join(" · ")) : "Monede și insigne salvate pe acest dispozitiv"}</small></span></span>${I.next}</a>
@@ -1189,7 +1236,7 @@ function confetti() {
 
 /* ---------- Memorare · Apocalipsa 1–5 ---------- */
 const AP = window.APOC;
-const MEMO_COLOR = "#5B3A6E";
+const MEMO_COLOR = "var(--avatar-ink)";
 const MLV = [null,
   {k: 1, name: "Ușor", d: "3 cuvinte lipsă pe verset · 3 variante", opts: 3},
   {k: 2, name: "Mediu", d: "3–5 cuvinte lipsă · 4 variante, sinonime", opts: 4},
@@ -1256,28 +1303,24 @@ function pageMemo() {
   renderNav("memo"); topbar({title: "Memorare", sub: "Apocalipsa 1–5"});
   const h = mhist(), cur = LS.get("tin_mcur", null);
   const done = Object.keys(h).length, sum = Object.values(h).reduce((a, x) => a + x.best, 0);
-  content.innerHTML = `<div class="page fade">
-    <section class="hero memo-hero">${ART}<div class="art2"></div><div style="position:relative">
-      <div class="eyebrow">Secțiunea de memorare</div><h2>Apocalipsa, capitolele 1–5</h2>
-      <p>Completează versetele cu cuvintele care lipsesc. Variantele sunt alese să semene între ele: sinonime, alte forme ale aceluiași cuvânt și cuvinte din același capitol. Numai cine știe textul pe de rost le deosebește.</p>
-      <div class="acts">${cur ? `<a class="btn white lg" href="#m-${cur.ch}-${cur.lvl}">${I.play}Continuă capitolul ${cur.ch} · ${MLV[cur.lvl].name}</a>` : `<button class="btn white lg" id="mGo">${I.play}Începe cu capitolul 1</button>`}<a class="btn light lg" href="#m-clasament">${I.trophy}Clasament memorare</a></div></div></section>
-    <div class="grid g3 stats" style="margin-top:16px">
-      <div class="card stat"><div class="k">${I.check}Exerciții făcute</div><b>${done}</b><small>din 15</small></div>
-      <div class="card stat"><div class="k">${I.chart}Punctele tale</div><b>${sum}</b><small>din 1500</small></div>
-      <div class="card stat"><div class="k">${I.book}Versete</div><b>96</b><small>în 5 capitole</small></div>
-    </div>
+  content.innerHTML = `<div class="page study-page fade">
+    <section class="study-heading memo-hero" aria-labelledby="memo-title"><div>
+      <h1 id="memo-title">Memorarea Scripturii</h1>
+      <p class="lead">Exersează din Apocalipsa 1–5, verset cu verset. Alege o metodă de învățare sau completează cuvintele lipsă într-un exercițiu cu puncte.</p>
+      <div class="journey-actions">${cur ? `<a class="btn primary lg" href="#m-${cur.ch}-${cur.lvl}">${I.play}Continuă capitolul ${cur.ch} · ${MLV[cur.lvl].name}</a>` : `<button class="btn primary lg" id="mGo">${I.play}Începe cu capitolul 1</button>`}<a class="journey-hero-link" href="#m-clasament">Clasament memorare</a></div></div><span class="study-emblem" aria-hidden="true">${glyph("scroll")}</span></section>
+    <dl class="study-ledger"><div><dt>Niveluri parcurse</dt><dd>${done}<small> / 15</small></dd></div>
+      <div><dt>Punctele tale</dt><dd>${sum}<small> / 1.500</small></dd></div><div><dt>Versete</dt><dd>96</dd></div></dl>
     ${(() => { const due = dueList().length, mc = LS.get("tin_mch", 1);
-      return `<div class="sec-h"><div><h2>Învață versetele</h2><p>Patru metode de lucru, pe capitolul ales. Ce știi și ce mai trebuie repetat se ține minte pe acest dispozitiv.</p></div></div>
+      return `<div class="sec-h"><div><h2>Învață versetele</h2><p>Alege un capitol și o metodă. Progresul rămâne salvat pe acest dispozitiv.</p></div></div>
       <div class="chips" id="mchips">${[1, 2, 3, 4, 5].map(c => `<button class="${c === mc ? "on" : ""}" data-c="${c}">Apocalipsa ${c}</button>`).join("")}</div>
-      <div class="grid g2" style="margin-top:16px;align-items:start">
-        <div class="card mrep"><div class="mrep-h"><div><div class="eyebrow">Harta capitolului ${mc}</div><h3 style="margin-top:4px">Cât de bine știi fiecare verset</h3></div>
+      <div class="grid g2 study-methods"><div class="card mrep"><div class="mrep-h"><div><h3>Progres în Apocalipsa ${mc}</h3></div>
           <button class="btn primary" id="repGo">${I.redo}Repetarea zilei${due ? ` · ${due}` : ""}</button></div>
           <p class="muted" style="font-size:14px;margin:6px 0 14px">${due ? `Ai ${due} ${due === 1 ? "verset" : "versete"} de repetat azi. Versetele știute revin la 1, 2, 4, 7 și 15 zile, ca să rămână în minte.` : "Fiecare verset exersat primește o culoare. Cele știute revin mai rar, cele greșite mai des. Apasă pe un număr ca să citești versetul."}</p>
           ${memoMastery(mc)}</div>
-        <div class="grid" style="gap:12px">${Object.entries(MMODES).map(([k, x]) => `<button class="card mmode" data-m="${k}"><span class="mm-ic">${x.ic}</span><span class="grow"><b>${x.name}</b><span>${x.d}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>
+        <div class="study-method-list">${Object.entries(MMODES).map(([k, x]) => `<button class="mmode" data-m="${k}"><span class="mm-ic" aria-hidden="true">${x.ic}</span><span class="grow"><b>${x.name}</b><span>${x.d}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>
       </div>`; })()}
     <div class="sec-h"><div><h2>Completează versetele · clasament</h2><p>Proba cu puncte: fiecare capitol are trei niveluri, iar în clasament se adună cel mai bun scor la fiecare.</p></div></div>
-    <div class="grid g2">${[1, 2, 3, 4, 5].map(ch => `<div class="card mch">
+    <div class="grid g2 study-chapters">${[1, 2, 3, 4, 5].map(ch => `<div class="card mch">
       <div class="mch-h"><span class="ic-tile" style="background:linear-gradient(145deg,${MEMO_COLOR},${shade(MEMO_COLOR)})">${ch}</span><div><h3>Apocalipsa ${ch}</h3><div class="muted" style="font-size:14px">${esc(MCH[ch])} · ${AP.text[ch - 1].length} versete</div></div></div>
       <div class="mlv">${[1, 2, 3].map(l => { const x = h[mapi(ch, l)]; return `<button class="mlvb" data-ch="${ch}" data-l="${l}">${diffHtml(l)}<b>${x ? x.best + " p" : "–"}</b><small>${x ? `${x.tries} ${x.tries == 1 ? "încercare" : "încercări"}` : "neîncercat"}</small></button>`; }).join("")}</div></div>`).join("")}</div>
     <div class="card verse-card" style="margin-top:24px"><q>„Ferice de cine citește și de cei ce ascultă cuvintele acestei prorocii și păzesc lucrurile scrise în ea! Căci vremea este aproape!”</q><cite>Apocalipsa 1:3</cite></div>
@@ -1397,11 +1440,11 @@ function pageMemoResult() {
   let filt = "wrong";
   content.innerHTML = `<div class="page fade">
     <section class="res-hero">${ART}
-      <div class="ring" style="position:relative"><svg viewBox="0 0 176 176"><circle cx="88" cy="88" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="12"/>
+      <div class="ring" style="position:relative"><svg viewBox="0 0 176 176"><circle cx="88" cy="88" r="${R}" fill="none" stroke="var(--on-art)" stroke-opacity=".2" stroke-width="12"/>
         <circle id="arc" cx="88" cy="88" r="${R}" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${CC}" stroke-dashoffset="${CC}" style="transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)"/>
-        <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E7B9C4"/></linearGradient></defs></svg>
+        <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--on-art)"/><stop offset="1" stop-color="var(--gold-bright)"/></linearGradient></defs></svg>
         <div class="v"><div><b id="sn">0</b><span>din 100 de puncte</span></div></div></div>
-      <div style="position:relative"><div class="eyebrow" style="color:#E7B9C4">Memorare · Apocalipsa ${L.ch} · ${MLV[L.lvl].name}</div>
+      <div style="position:relative"><div class="eyebrow" style="color:var(--gold-bright)">Memorare · Apocalipsa ${L.ch} · ${MLV[L.lvl].name}</div>
         <h1 style="margin-top:8px">${m1}</h1><p>${m2}</p>
         <div class="facts"><div><b>${L.sc.ok} / ${L.sc.tot}</b>cuvinte corecte</div><div><b>${bad.length ? items.length - bad.length : items.length} / ${items.length}</b>versete perfecte</div><div><b>${fmt(L.secs)}</b>timp</div></div>
         <div class="acts"><button class="btn white lg" id="rdBtn">${I.redo}Încearcă din nou</button>${L.lvl < 3 ? `<button class="btn light lg" id="upBtn">Nivelul ${MLV[L.lvl + 1].name}${I.next}</button>` : L.ch < 5 ? `<button class="btn light lg" id="upBtn">Apocalipsa ${L.ch + 1}${I.next}</button>` : ""}</div></div>
@@ -1482,11 +1525,11 @@ const dueList = () => { const now = Date.now(), out = [];
 const unseen = ch => AP.text[ch - 1].map((_, j) => j + 1).filter(v => !mastOf(ch, v).seen);
 
 const MMODES = {
-  voce: {name: "Recită cu glas", ic: "🎤", d: "Recită tot capitolul la microfon, în ritmul tău. Cuvintele se fac verzi pe măsură ce le spui, iar ce sari sau spui greșit se vede pe loc, ca la un ascultător."},
+  voce: {name: "Recită cu glas", ic: I.mic, d: "Recită tot capitolul la microfon, în ritmul tău. Cuvintele se fac verzi pe măsură ce le spui, iar ce sari sau spui greșit se vede pe loc, ca la un ascultător."},
   ini: {name: "Inițialele", ic: "Aa", d: "Vezi doar prima literă a fiecărui cuvânt. Spune versetul, apoi descoperă cuvânt cu cuvânt și verifică-te."},
-  puz: {name: "Puzzle de fragmente", ic: "⧉", d: "Versetul e tăiat în bucăți amestecate. Pune-le în ordine, ca să prinzi curgerea textului."},
-  lant: {name: "Lanțul versetelor", ic: "⛓", d: "Ce verset urmează? Ce verset a fost înainte? Ca să le poți spune pe toate, unul după altul, fără pauză."},
-  dict: {name: "Scrie din memorie", ic: "✎", d: "Scrii versetul din memorie și primești corectura cuvânt cu cuvânt: ce ai scris bine, ce lipsește și ce e în plus."}
+  puz: {name: "Puzzle de fragmente", ic: I.grid, d: "Versetul e tăiat în bucăți amestecate. Pune-le în ordine, ca să prinzi curgerea textului."},
+  lant: {name: "Lanțul versetelor", ic: I.link, d: "Ce verset urmează? Ce verset a fost înainte? Ca să le poți spune pe toate, unul după altul, fără pauză."},
+  dict: {name: "Scrie din memorie", ic: I.edit, d: "Scrii versetul din memorie și primești corectura cuvânt cu cuvânt: ce ai scris bine, ce lipsește și ce e în plus."}
 };
 const fold = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[şș]/g, "s").replace(/[ţț]/g, "t");
 const wordsOf = s => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
@@ -1776,7 +1819,7 @@ function cvPaint() {
   const bar = $("#cvBar"); if (bar) bar.style.width = (done / tot * 100) + "%";
   const stt = $("#cvSt"); if (stt) stt.innerHTML = CV.on ? `<b>Te ascult…</b> <span class="muted">versetul ${(CV.T[cur] || CV.T[CV.T.length - 1]).v} · ${done} din ${tot} cuvinte</span>${CV.heard ? `<div class="vheard">aud: ${esc(CV.heard)}</div>` : ""}`
     : `<span class="muted">${done ? "Pauză. Apasă pe microfon ca să continui." : "Apasă pe microfon și recită capitolul în ritmul tău."}</span>`;
-  const mic = $("#cvMic"); if (mic) { mic.classList.toggle("on", CV.on); mic.innerHTML = CV.on ? '<span class="vwave"><i></i><i></i><i></i></span>' : "🎤"; }
+  const mic = $("#cvMic"); if (mic) { mic.classList.toggle("on", CV.on); mic.innerHTML = CV.on ? '<span class="vwave"><i></i><i></i><i></i></span>' : I.mic; }
   const c = $("#cvCur"); if (c && cur !== CV.lastScroll) { CV.lastScroll = cur; const r = c.getBoundingClientRect(); if (r.top < 120 || r.bottom > innerHeight - 220) c.scrollIntoView({block: "center", behavior: "smooth"}); }
 }
 function cvFinish() {
@@ -1800,7 +1843,7 @@ function drawVoice() {
   }
   if (CV.done && CV.res) {
     const {res, ok, secs} = CV.res;
-    $("#tw").innerHTML = `<div class="card qcard fade" style="text-align:center"><div class="eyebrow">Recitare · Apocalipsa ${ch}</div><h1 style="margin:10px 0 4px">${ok === res.length ? "Capitol spus fără greșeală! 🎉" : `${ok} din ${res.length} versete spuse exact`}</h1>
+    $("#tw").innerHTML = `<div class="card qcard fade" style="text-align:center"><div class="eyebrow">Recitare · Apocalipsa ${ch}</div><h1 style="margin:10px 0 4px">${ok === res.length ? "Capitol spus fără greșeală!" : `${ok} din ${res.length} versete spuse exact`}</h1>
       <p class="muted" style="margin:0;font-size:16px">La concurs ar fi <b>${ok * 4} p din ${res.length * 4}</b> (4 p pe verset spus exact) · timp ${fmt(secs)}</p>
       <div class="cv-sum">${res.map(r => `<span class="mv ${r.ok ? "l5" : "bad"}" title="${r.ok ? "exact" : [r.miss ? r.miss + " sărite" : "", r.err ? r.err + " greșite" : "", r.hint ? r.hint + " indicii" : ""].filter(Boolean).join(", ")}">${r.v}</span>`).join("")}</div>
       <div class="cvtext done" id="cvText"></div>
@@ -1811,7 +1854,7 @@ function drawVoice() {
   $("#tw").innerHTML = `
     <div class="tbar"><div class="segs"><div class="cur"><i id="cvBar" style="width:0"></i></div></div><select class="cv-from" id="cvFrom" aria-label="Începe de la versetul">${Array.from({length: V}, (_, i) => `<option value="${i + 1}" ${CV.fromV === i + 1 ? "selected" : ""}>de la v. ${i + 1}</option>`).join("")}</select></div>
     <div class="card qcard cv-card"><div class="ref" style="margin-bottom:10px">${I.book}Apocalipsa ${ch} · recită tot capitolul, verset după verset</div><div class="cvtext" id="cvText"></div></div>
-    <div class="cv-dock"><button class="vmic" id="cvMic" aria-label="Microfon">🎤</button><div class="vst" id="cvSt"></div>
+    <div class="cv-dock"><button class="vmic" id="cvMic" aria-label="Microfon">${I.mic}</button><div class="vst" id="cvSt"></div>
       <div class="cv-tools"><button class="btn ghost sm" id="cvHint" title="Arată cuvântul următor">Cuvântul</button><button class="btn ghost sm" id="cvIni">${CV.ini ? "Fără inițiale" : "Inițiale"}</button><button class="btn sm" id="cvEnd">Termină</button></div></div>`;
   cvPaint();
   $("#cvMic").onclick = () => { if (CV.on) { cvStop(); cvPaint(); } else cvStart(); };
@@ -1853,8 +1896,8 @@ function gTheme(b, ch) {
 }
 function gScene(b, ch, opt = {}) {
   const B = G.books[b], R = rngFor("scene" + b + ch), W = 1200, H = opt.h || 280, col = B.color, th = opt.theme || gTheme(b, ch);
-  const SKY = {dawn: ["#F7D9C4", "#B8C3E6"], morning: ["#F4E9D2", "#BFD4EC"], day: B.sky, sunset: ["#F5B489", "#6D4E86"], night: ["#2A3557", "#0C1229"]}[th.time];
-  const night = th.time === "night", dark = night ? "#0A0F22" : shade(col);
+  const SKY = {dawn: ["var(--scene-dawn)", "var(--scene-horizon)"], morning: ["var(--scene-day)", "var(--scene-air)"], day: B.sky, sunset: ["var(--scene-dusk)", "var(--scene-twilight)"], night: ["var(--scene-night-ridge)", "var(--scene-night-ground)"]}[th.time];
+  const night = th.time === "night", dark = night ? "var(--scene-cave)" : shade(col);
   const mkHill = (base, amp) => { const ph = R() * 6, f1 = 1.5 + R() * 2.5, f2 = 4 + R() * 4; return x => base - amp * (Math.sin(x / W * f1 * Math.PI + ph) * .65 + Math.sin(x / W * f2 * Math.PI + ph * 2) * .35); };
   const path = f => { let d = `M0 ${H} L0 ${f(0).toFixed(1)}`; for (let x = 0; x <= W; x += 20) d += ` L${x} ${f(x).toFixed(1)}`; return d + ` L${W} ${H}Z`; };
   const h1 = mkHill(H * .6, 40), h2 = mkHill(H * .73, 32), h3 = mkHill(H * .86, 22);
@@ -1868,11 +1911,11 @@ function gScene(b, ch, opt = {}) {
   const city = (x, y, s, dome) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-70 0 V-26 h8 v-5 h6 v5 h8 v-5 h6 v5 h8 v-5 h6 v5 h8 V-26 H-6 V-44 h4 v-6 h5 v6 h5 v-6 h4 v6 h4 V-26 H30 v-5 h6 v5 h8 v-5 h6 v5 h8 V-32 h6 V0Z"/>${dome ? `<path d="M-40 -26 V-36 a12 12 0 0 1 24 0 V-26Z"/>` : ""}<rect x="-2" y="-14" width="10" height="14" fill="${SKY[0]}" opacity=".45" rx="5"/></g>`;
   const sheep = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="-7" rx="9" ry="6"/><ellipse cx="9" cy="-10" rx="3.5" ry="3"/><rect x="-6" y="-3" width="1.8" height="4"/><rect x="4" y="-3" width="1.8" height="4"/></g>`;
   const shep = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-30" r="4"/><path d="M-6 0 L-5 -18 Q0 -26 5 -18 L6 0Z"/><path d="M8 0 V-34 Q8 -40 13 -38" fill="none" stroke="${dark}" stroke-width="2"/></g>`;
-  const cave = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-60 0 Q-40 -46 0 -50 Q44 -48 64 0Z"/><path d="M-14 0 Q-12 -22 2 -24 Q16 -22 16 0Z" fill="#000" opacity=".55"/></g>`;
-  const altar = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-16" y="-16" width="32" height="16"/><rect x="-20" y="-20" width="40" height="5"/><path d="M-2 -20 C-10 -34 8 -40 -2 -56 C10 -46 10 -34 4 -20Z" fill="#F2A65A" opacity=".9"/><path d="M0 -58 C-14 -80 18 -92 2 -120" fill="none" stroke="${dark}" stroke-width="3" opacity=".35"/></g>`;
+  const cave = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-60 0 Q-40 -46 0 -50 Q44 -48 64 0Z"/><path d="M-14 0 Q-12 -22 2 -24 Q16 -22 16 0Z" fill="var(--scene-cave)" opacity=".55"/></g>`;
+  const altar = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-16" y="-16" width="32" height="16"/><rect x="-20" y="-20" width="40" height="5"/><path d="M-2 -20 C-10 -34 8 -40 -2 -56 C10 -46 10 -34 4 -20Z" fill="var(--scene-sun)" opacity=".9"/><path d="M0 -58 C-14 -80 18 -92 2 -120" fill="none" stroke="${dark}" stroke-width="3" opacity=".35"/></g>`;
   const cols = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-44" y="-4" width="88" height="4"/><rect x="-40" y="-8" width="80" height="4"/>${[-34, -20, -6, 8, 22].map(px => `<rect x="${px}" y="-40" width="6" height="32"/>`).join("")}<rect x="-42" y="-46" width="84" height="6"/><path d="M-44 -46 L0 -62 L44 -46Z"/></g>`;
   const ship = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 0 L30 0 L22 10 L-22 10Z"/><path d="M0 0 V-40"/><rect x="-1.5" y="-40" width="3" height="40"/><path d="M2 -38 L24 -8 L2 -8Z"/></g>`;
-  const birds = n => Array.from({length: n}, () => { const x = R() * W * .8 + W * .1, y = 30 + R() * H * .3, s = .6 + R() * .6; return `<path d="M${x} ${y} q${6 * s} ${-5 * s} ${12 * s} 0 q${6 * s} ${-5 * s} ${12 * s} 0" fill="none" stroke="${night ? "#fff" : dark}" stroke-width="1.6" opacity=".55"/>`; }).join("");
+  const birds = n => Array.from({length: n}, () => { const x = R() * W * .8 + W * .1, y = 30 + R() * H * .3, s = .6 + R() * .6; return `<path d="M${x} ${y} q${6 * s} ${-5 * s} ${12 * s} 0 q${6 * s} ${-5 * s} ${12 * s} 0" fill="none" stroke="${night ? "var(--on-art)" : dark}" stroke-width="1.6" opacity=".55"/>`; }).join("");
   const items = [], at = fx => [fx * W, h3(fx * W)];
   const add = (fn, fx, s, extra) => { const [x, y] = at(fx); items.push(fn(x, y + 3, s * 1.55, extra)); };
   const sc = th.scene;
@@ -1891,18 +1934,18 @@ function gScene(b, ch, opt = {}) {
   else if (sc === "coast") { add(city, .78, .9, true); add(palm, .62, 1); }
   else if (sc === "roman") { add(cols, .5, 1.4); add(olive, .2, 1); add(palm, .82, 1); }
   else if (sc === "road") { add(olive, .2, 1); add(palm, .78, 1); add(city, .9, .6); }
-  const water = (sc === "river" || sc === "flight") ? `<path d="M${W * .32} ${H} C${W * .38} ${H * .9} ${W * .3} ${H * .86} ${W * .4} ${H * .8} L${W * .44} ${H * .8} C${W * .36} ${H * .88} ${W * .46} ${H * .92} ${W * .42} ${H}Z" fill="#9CC3E6" opacity=".8"/>` : "";
-  const sea = sc === "coast" ? `<rect x="0" y="${H * .8}" width="${W * .55}" height="${H * .2}" fill="#7FA9D3" opacity=".85"/>${ship(W * .22, H * .82, 1.2)}` : "";
+  const water = (sc === "river" || sc === "flight") ? `<path d="M${W * .32} ${H} C${W * .38} ${H * .9} ${W * .3} ${H * .86} ${W * .4} ${H * .8} L${W * .44} ${H * .8} C${W * .36} ${H * .88} ${W * .46} ${H * .92} ${W * .42} ${H}Z" fill="var(--scene-stream)" opacity=".8"/>` : "";
+  const sea = sc === "coast" ? `<rect x="0" y="${H * .8}" width="${W * .55}" height="${H * .2}" fill="var(--scene-sea)" opacity=".85"/>${ship(W * .22, H * .82, 1.2)}` : "";
   const road = sc === "road" ? `<path d="M${W * .38} ${H} Q${W * .48} ${H * .9} ${W * .52} ${H * .8} L${W * .54} ${H * .8} Q${W * .56} ${H * .9} ${W * .62} ${H}Z" fill="${SKY[0]}" opacity=".5"/>` : "";
-  const stars = night ? Array.from({length: 60}, () => `<circle cx="${(R() * W).toFixed(0)}" cy="${(R() * H * .55).toFixed(0)}" r="${(R() * 1.4 + .3).toFixed(1)}" fill="#fff" opacity="${(R() * .6 + .25).toFixed(2)}"/>`).join("") : "";
-  const sun = night ? `<circle cx="${sx}" cy="${sy}" r="70" fill="url(#${id}u)" opacity=".35"/><circle cx="${sx}" cy="${sy}" r="22" fill="#FFF7DA"/><circle cx="${sx + 9}" cy="${sy - 6}" r="19" fill="${SKY[1]}"/>`
-    : `<circle cx="${sx}" cy="${sy}" r="${th.time === "sunset" ? 130 : 95}" fill="url(#${id}u)"/><circle cx="${sx}" cy="${sy}" r="${th.time === "sunset" ? 34 : 26}" fill="${th.time === "sunset" ? "#FFD9A0" : "#FFF3D6"}"/>`;
+  const stars = night ? Array.from({length: 60}, () => `<circle cx="${(R() * W).toFixed(0)}" cy="${(R() * H * .55).toFixed(0)}" r="${(R() * 1.4 + .3).toFixed(1)}" fill="var(--on-art)" opacity="${(R() * .6 + .25).toFixed(2)}"/>`).join("") : "";
+  const sun = night ? `<circle cx="${sx}" cy="${sy}" r="70" fill="url(#${id}u)" opacity=".35"/><circle cx="${sx}" cy="${sy}" r="22" fill="var(--on-art)"/><circle cx="${sx + 9}" cy="${sy - 6}" r="19" fill="${SKY[1]}"/>`
+    : `<circle cx="${sx}" cy="${sy}" r="${th.time === "sunset" ? 130 : 95}" fill="url(#${id}u)"/><circle cx="${sx}" cy="${sy}" r="${th.time === "sunset" ? 34 : 26}" fill="${th.time === "sunset" ? "var(--scene-sun)" : "var(--on-art)"}"/>`;
   return `<svg class="gscene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
     <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY[1]}"/><stop offset="1" stop-color="${SKY[0]}"/></linearGradient>
-    <radialGradient id="${id}u"><stop offset="0" stop-color="#FFF6E0"/><stop offset=".55" stop-color="#FFE3A8" stop-opacity=".9"/><stop offset="1" stop-color="#FFE3A8" stop-opacity="0"/></radialGradient></defs>
+    <radialGradient id="${id}u"><stop offset="0" stop-color="var(--on-art)"/><stop offset=".55" stop-color="var(--scene-halo)" stop-opacity=".9"/><stop offset="1" stop-color="var(--scene-halo)" stop-opacity="0"/></radialGradient></defs>
     <rect width="${W}" height="${H}" fill="url(#${id}s)"/>${stars}${sun}${night ? "" : birds(3)}
-    <path d="${path(h1)}" fill="${night ? "#1B2445" : col}" opacity="${night ? .9 : .2}"/><path d="${path(h2)}" fill="${night ? "#151C38" : col}" opacity="${night ? .95 : .38}"/>
-    ${sea}<path d="${path(h3)}" fill="${night ? "#0E1430" : col}" opacity="${night ? 1 : .7}"/>${water}${road}
+    <path d="${path(h1)}" fill="${night ? "var(--scene-night-ridge)" : col}" opacity="${night ? .9 : .2}"/><path d="${path(h2)}" fill="${night ? "var(--scene-night-slope)" : col}" opacity="${night ? .95 : .38}"/>
+    ${sea}<path d="${path(h3)}" fill="${night ? "var(--scene-night-ground)" : col}" opacity="${night ? 1 : .7}"/>${water}${road}
     <g fill="${dark}" opacity="${night ? .95 : .82}">${items.join("")}</g>
     ${opt.extra || ""}</svg>`;
 }
@@ -1942,24 +1985,23 @@ function gTree(nodes) {
   return `<ul class="ftree">${nodes.map(([n, d, k]) => `<li><span class="fn"><b>${esc(n)}</b>${d ? `<small>${esc(d)}</small>` : ""}</span>${k ? gTree(k) : ""}</li>`).join("")}</ul>`;
 }
 function catChips(cur) {
-  return `<div class="chips" id="gchips">${CATS.map(c => `<button class="${c.id === cur ? "on" : ""}" data-c="${c.id}"><span class="dot" style="background:${c.color}"></span>${esc(c.short)}</button>`).join("")}</div>`;
+  return `<div class="chips" id="gchips">${CATS.map(c => `<button class="${c.id === cur ? "on" : ""}" data-c="${c.id}"><span class="dot"></span>${esc(c.short)}</button>`).join("")}</div>`;
 }
 function pageGhid() {
   renderNav("ghid"); topbar({title: "Ghid de studiu", sub: "Samuel și cartea categoriei tale"});
   const cat = gCat(), c = CAT[cat], books = G.catBooks[cat], rd = gRead();
   const done = books.reduce((a, b) => a + Object.keys(rd).filter(k => k.startsWith(b + "-")).length, 0), tot = books.reduce((a, b) => a + G.books[b].ch, 0);
-  content.innerHTML = `<div class="page fade">
-    <section class="ghero">${gScene("1sam", 16, {h: 360, k: "hero", night: false})}<div class="ghero-in">
-      <div class="eyebrow">Ghid de studiu · Ediția 2027</div><h2>Fiecare capitol, pe înțelesul tău</h2>
-      <p>Pentru fiecare capitol ai o fișă: rezumat, cine apare, locurile pe hartă, numerele de ținut minte și notițele din caietul categoriei ${esc(c.name)}, așezate pe fișe. Textul biblic este alături.</p>
-      <div class="hp"><span class="tr"><i style="width:${done / tot * 100}%"></i></span><span>${done} din ${tot} capitole studiate</span></div></div></section>
+  content.innerHTML = `<div class="page study-page fade">
+    <section class="study-heading" aria-labelledby="study-title"><div>
+      <h1 id="study-title">Ghid de studiu</h1><p class="lead">Rezumat, personaje, locuri pe hartă și textul biblic pentru fiecare capitol din bibliografia categoriei ${esc(c.name)}.</p>
+      <div class="study-guide-progress">${I.check} ${done} din ${tot} capitole studiate</div></div><span class="study-emblem" aria-hidden="true">${glyph("book")}</span></section>
     <div class="sec-h"><div><h2>Categoria ta</h2><p>Notițele și cartea din Noul Testament se schimbă după categorie</p></div></div>
     ${catChips(cat)}
     ${books.map(b => { const B = G.books[b];
       const marks = Array.from({length: B.ch}, (_, i) => `<a class="gdot ${rd[`${b}-${i + 1}`] ? "on" : ""}" href="#ghid-${b}-${i + 1}" title="${esc(B.t[i])}">${i + 1}</a>`).join("");
       return `<section class="gbook">
       <div class="gbook-ban">${gScene(b, Math.ceil(B.ch / 2), {h: 250, k: "b"})}<div class="gdots-w hs"><div class="gdots ${B.ch === 1 ? "one" : ""}">${marks}</div></div>
-        <div class="gbook-gl">${glyph(chGlyph(b, b === "1sam" ? 17 : b === "2sam" ? 6 : 1))}</div><div class="gbook-t"><div class="eyebrow" style="color:#fff;opacity:.85">${B.ch} ${B.ch === 1 ? "capitol" : "capitole"}</div><h2>${esc(B.name)}</h2></div></div>
+        <div class="gbook-gl">${glyph(chGlyph(b, b === "1sam" ? 17 : b === "2sam" ? 6 : 1))}</div><div class="gbook-t"><div class="eyebrow" style="color:var(--on-art);opacity:.85">${B.ch} ${B.ch === 1 ? "capitol" : "capitole"}</div><h2>${esc(B.name)}</h2></div></div>
       <div class="gbook-body"><p class="lead" style="margin:0">${esc(B.intro)}</p>
         <div class="hs"><div class="gparts">${B.parts.map(p => `<a href="#ghid-${b}-${p[0]}" style="flex:${p[1] - p[0] + 1}"><b>${esc(p[2])}</b><small>${p[0] === p[1] ? p[0] : `${p[0]}–${p[1]}`} · ${esc(p[3])}</small></a>`).join("")}</div></div>
         <div class="gchs">${B.t.map((t, i) => `<a class="gch ${rd[`${b}-${i + 1}`] ? "on" : ""}" href="#ghid-${b}-${i + 1}"><span class="n">${i + 1}</span><span class="gi" style="color:${B.color}">${glyph(chGlyph(b, i + 1))}</span><span class="tt">${esc(t)}</span>${rd[`${b}-${i + 1}`] ? `<span class="ok">${I.check}</span>` : ""}</a>`).join("")}</div></div></section>`; }).join("")}
@@ -2013,7 +2055,7 @@ async function pageGhidCh(b, ch) {
       </div>
       <div class="sec-h"><div><h2>Notițele capitolului</h2><p>Din caietul de pregătire, categoria ${esc(c.name)}</p></div></div>
       ${nts.length ? `<div class="gnotes">${gNotesHtml(nts)}</div>` : `<div class="card empty">Pentru acest capitol caietul nu are notițe. Citește textul biblic.</div>`}
-      ${chapPool(b, ch).length ? `<button class="card memo-band noprint" id="gqz2" style="width:100%;text-align:left;font:inherit;cursor:pointer"><span class="ic-tile" style="background:linear-gradient(145deg,#763849,#5A2A38)">${I.q}</span><span class="grow"><span class="eyebrow">Pasul următor</span><b>Vezi ce ai reținut din capitol</b><span class="muted">Întrebări doar din acest capitol, cu răspunsul și referința pe loc.</span></span><span class="btn primary">Începe${I.next}</span></button>` : ""}`;
+      ${chapPool(b, ch).length ? `<button class="card memo-band noprint" id="gqz2" style="width:100%;text-align:left;font:inherit;cursor:pointer"><span class="ic-tile" style="background:linear-gradient(145deg,var(--avatar-earth),var(--avatar-earth))">${I.q}</span><span class="grow"><span class="eyebrow">Pasul următor</span><b>Vezi ce ai reținut din capitol</b><span class="muted">Întrebări doar din acest capitol, cu răspunsul și referința pe loc.</span></span><span class="btn primary">Începe${I.next}</span></button>` : ""}`;
     $("#gqz2") && ($("#gqz2").onclick = () => startChapQuiz(b, ch));
   }
   draw();
@@ -2176,7 +2218,7 @@ function duelEnd(ok, secs) {
   const link = `${location.origin}/#duel-${duelEnc({s: D.seed, c: D.cat, n: me, p: ok, t: secs})}`;
   let verdict = "";
   if (r) { const win = ok > r.p || (ok === r.p && secs < r.t), tie = ok === r.p && secs === r.t;
-    verdict = tie ? "Egalitate perfectă!" : win ? `Ai câștigat duelul cu ${esc(r.n)}! 🏆` : `${esc(r.n)} a câștigat de data aceasta`; if (win) confetti(); }
+    verdict = tie ? "Egalitate perfectă!" : win ? `Ai câștigat duelul cu ${esc(r.n)}!` : `${esc(r.n)} a câștigat de data aceasta`; if (win) confetti(); }
   $("#tw").innerHTML = `<div class="card qcard fade" style="text-align:center"><div class="eyebrow">Duel · ${esc(CAT[D.cat].name)}</div>
     <h1 style="margin:10px 0 6px">${r ? verdict : `${ok} din 10!`}</h1>
     ${r ? `<div class="duel-vs"><div><b>${esc(me)}</b><span>${ok}/10</span><small>${fmt(secs)}</small></div><i>vs</i><div><b>${esc(r.n)}</b><span>${r.p}/10</span><small>${fmt(r.t)}</small></div></div>`
@@ -2211,10 +2253,10 @@ function planGet() {
 const dLabel = (p, day) => { const d = dParse(p.start); d.setDate(d.getDate() + day); return d.toLocaleDateString("ro-RO", {weekday: "short", day: "numeric", month: "short"}); };
 function planCardHtml() {
   const P = planGet(), sk = streak();
-  if (!P.active) return `<a class="card plan-card" href="#plan"><span class="ic-tile" style="background:linear-gradient(145deg,#B7791F,#8A5A12)">${I.book}</span><span class="grow"><span class="eyebrow">Plan de citire</span><b>Citește toată bibliografia până la concurs</b><span class="muted">Îți împărțim capitolele pe zile până la faza pe biserică. Câteva minute pe zi.</span></span><span class="btn primary">Fă-mi planul${I.next}</span></a>`;
+  if (!P.active) return `<a class="card plan-card" href="#plan"><span class="ic-tile" style="background:linear-gradient(145deg,var(--avatar-ochre),var(--avatar-umber))">${I.book}</span><span class="grow"><span class="eyebrow">Plan de citire</span><b>Citește toată bibliografia până la concurs</b><span class="muted">Îți împărțim capitolele pe zile până la faza pe biserică. Câteva minute pe zi.</span></span><span class="btn primary">Fă-mi planul${I.next}</span></a>`;
   const today = P.due.slice(0, 3), x = P.next;
-  return `<div class="card plan-card on"><div class="plan-top"><div><span class="eyebrow">Planul tău de azi</span><b>${P.due.length ? `${P.due.length === 1 ? "Un capitol" : P.due.length + " capitole"} de citit${P.due.length > 3 ? " (ai rămas puțin în urmă)" : ""}` : x ? "Ești la zi! 🎉" : "Ai citit tot! 🎉"}</b></div>
-      <div class="streak ${sk.today ? "on" : ""}"><span>🔥</span><b>${sk.n}</b><small>${sk.n === 1 ? "zi" : "zile"} la rând</small></div></div>
+  return `<div class="card plan-card on"><div class="plan-top"><div><span class="eyebrow">Planul tău de azi</span><b>${P.due.length ? `${P.due.length === 1 ? "Un capitol" : P.due.length + " capitole"} de citit${P.due.length > 3 ? " (ai rămas puțin în urmă)" : ""}` : x ? "Ești la zi!" : "Ai citit tot!"}</b></div>
+      <div class="streak ${sk.today ? "on" : ""}"><span aria-hidden="true">${glyph("flame")}</span><b>${sk.n}</b><small>${sk.n === 1 ? "zi" : "zile"} la rând</small></div></div>
     <div class="plan-items">${(today.length ? today : x ? [x] : []).map(y => `<a class="gch" href="#ghid-${y.b}-${y.ch}"><span class="n">${y.ch}</span><span class="gi" style="color:${G.books[y.b].color}">${glyph(chGlyph(y.b, y.ch))}</span><span class="tt">${esc(G.books[y.b].name)} ${G.books[y.b].ch > 1 ? y.ch : ""} · ${esc(G.books[y.b].t[y.ch - 1])}</span><span class="chev">${I.chev}</span></a>`).join("")}</div>
     <div class="plan-f"><span class="tr"><i style="width:${P.done / P.list.length * 100}%"></i></span><span class="muted">${P.done} din ${P.list.length} capitole</span><a href="#plan">Tot planul</a></div></div>`;
 }
@@ -2235,7 +2277,7 @@ function pagePlan() {
   const weeks = []; P.list.forEach(x => { const w = Math.floor(x.day / 7); (weeks[w] = weeks[w] || []).push(x); });
   content.innerHTML = `<div class="page narrow fade">
     <div class="hello"><div><div class="eyebrow">Plan de citire · ${esc(CAT[P.cat].name)}</div><h1 style="margin-top:6px">${P.done} din ${P.list.length} capitole</h1><p class="lead">Până pe ${new Date(P.end).toLocaleDateString("ro-RO", {day: "numeric", month: "long"})}. ${P.due.length ? `Azi ai de citit ${P.due.length === 1 ? "un capitol" : P.due.length + " capitole"}.` : "Ești la zi."}</p></div>
-      <div class="streak big ${sk.today ? "on" : ""}"><span>🔥</span><b>${sk.n}</b><small>${sk.n === 1 ? "zi" : "zile"} la rând</small></div></div>
+      <div class="streak big ${sk.today ? "on" : ""}"><span aria-hidden="true">${glyph("flame")}</span><b>${sk.n}</b><small>${sk.n === 1 ? "zi" : "zile"} la rând</small></div></div>
     <div class="plan-bar"><i style="width:${P.done / P.list.length * 100}%"></i><b style="left:${Math.min(100, Math.max(0, (P.today + .5) / P.days * 100))}%" title="azi"></b></div>
     ${weeks.map((w, i) => w ? `<div class="sec-h" style="margin-top:22px"><div><h2 style="font-size:17px">Săptămâna ${i + 1}</h2><p>${dLabel(P, i * 7)} – ${dLabel(P, Math.min(P.days - 1, i * 7 + 6))}</p></div></div>
       <div class="card">${w.map(x => { const late = !x.done && x.day < P.today, now = !x.done && x.day === P.today;
@@ -2264,7 +2306,7 @@ function pageGroup() {
       <div class="card stat"><div class="k">${I.grid}Teste</div><b>${tt}</b><small>teste diferite făcute</small></div>
       <div class="card stat"><div class="k">${I.quote}Memorare</div><b>${mt}</b><small>exerciții Apocalipsa</small></div></div>
       <div class="card hs" style="margin-top:16px"><div class="hs-in"><table class="gtab"><thead><tr><th>Nume</th><th>Categoria</th><th>Teste</th><th>Puncte</th><th>Media</th><th>Memorare</th><th>Ultima dată</th></tr></thead><tbody>
-      ${rows.map(r => { const me = S.name && nameKey(S.name) === nameKey(r.name), cats = (r.cats || "").split(",").filter(Boolean).map(c => CAT[c] ? `<span class="dot" style="background:${CAT[c].color}"></span>${esc(CAT[c].short)}` : "").join(" ");
+      ${rows.map(r => { const me = S.name && nameKey(S.name) === nameKey(r.name), cats = (r.cats || "").split(",").filter(Boolean).map(c => CAT[c] ? `<span class="dot"></span>${esc(CAT[c].short)}` : "").join(" ");
         const old = !r.last_at || Date.now() - new Date(r.last_at) > 14 * 864e5;
         return `<tr class="${me ? "me" : ""}"><td><span class="tdn">${avPh(r.name)}<b>${esc(r.name)}</b></span></td><td>${cats || "–"}</td><td>${r.tests}</td><td>${r.total}</td><td>${r.avg_score != null ? Number(r.avg_score).toLocaleString("ro-RO") : "–"}</td><td>${r.memo_done ? `${r.memo_total} p` : "–"}</td><td class="${old ? "old" : ""}">${ago(r.last_at)}</td></tr>`; }).join("")}</tbody></table></div></div>
       <p class="note">Cei care nu au mai intrat de două săptămâni apar cu roșu, ca să știi pe cine să încurajezi.</p>`;
@@ -2342,25 +2384,25 @@ const chGlyph = (b, ch) => (CH_GLYPH[b] || [])[ch - 1] || "book";
 function bestStreak() { const d = LS.get("tin_days", []).slice().sort(); let best = 0, cur = 0, prev = null;
   d.forEach(k => { const t = dParse(k); cur = prev && Math.round((t - prev) / 864e5) === 1 ? cur + 1 : 1; best = Math.max(best, cur); prev = t; }); return best; }
 const BADGES = [
-  {k: "start", g: "star", c: "#B7791F", n: "Primul pas", d: "Termină primul test", t: s => s.tests >= 1},
-  {k: "t10", g: "scroll", c: "#3D5A99", n: "Ucenic harnic", d: "Termină 10 teste diferite", t: s => s.tests >= 10},
-  {k: "t40", g: "book", c: "#20385F", n: "Cărturar", d: "Termină 40 de teste diferite", t: s => s.tests >= 40},
-  {k: "s90", g: "crown", c: "#763849", n: "Cunună de aur", d: "Ia cel puțin 90 de puncte la un test", t: s => s.best >= 90},
-  {k: "s100", g: "harp", c: "#A8455E", n: "Fără greșeală", d: "Ia 100 de puncte la un test", t: s => s.best >= 100},
-  {k: "z3", g: "flame", c: "#C0532B", n: "Flacără", d: "Învață 3 zile la rând", t: s => s.streak >= 3},
-  {k: "z7", g: "lamp", c: "#B7791F", n: "Candela aprinsă", d: "Învață 7 zile la rând", t: s => s.streak >= 7},
-  {k: "z30", g: "sun", c: "#8A5A12", n: "Credincios în puțin", d: "Învață 30 de zile la rând", t: s => s.streak >= 30, gl: "star"},
-  {k: "r10", g: "key", c: "#2C7A7B", n: "Cititor", d: "Studiază 10 capitole în ghid", t: s => s.read >= 10},
-  {k: "r1s", g: "ark", c: "#2F6F9F", n: "1 Samuel citit", d: "Studiază toate cele 31 de capitole", t: s => s.r1 >= 31},
-  {k: "r2s", g: "crown", c: "#6B4FA0", n: "2 Samuel citit", d: "Studiază toate cele 24 de capitole", t: s => s.r2 >= 24},
-  {k: "qz", g: "eye", c: "#3F7D4E", n: "Ochi ager", d: "Răspunde corect la tot la „Verifică-te”", t: s => s.qz},
-  {k: "m1", g: "dove", c: "#5B3A6E", n: "Primul verset", d: "Fă un exercițiu de memorare", t: s => s.memo >= 1},
-  {k: "m90", g: "sling", c: "#4A2F5E", n: "Ca David", d: "Ia 90+ la nivelul Greu, la memorare", t: s => s.memoHard},
-  {k: "duel", g: "shield", c: "#2F4F7F", n: "Viteaz", d: "Joacă un duel cu un prieten", t: s => s.duel},
-  {k: "rec", g: "water", c: "#3D5A99", n: "Curățit", d: "Lămurește toate greșelile de recapitulat", t: s => s.recClean},
-  {k: "qd7", g: "star", c: "#C0532B", n: "Steaua dimineții", d: "Răspunde la 7 întrebări ale zilei", t: s => s.qotd >= 7},
-  {k: "cine", g: "trumpet", c: "#2C7A7B", n: "Ureche ascultătoare", d: "10 din 10 la „Cine a zis?”", t: s => s.cine},
-  {k: "av", g: "heart", c: "#A8455E", n: "Semnul meu", d: "Alege-ți semnul în profil", t: s => s.av}
+  {k: "start", g: "star", c: "var(--avatar-ochre)", n: "Primul pas", d: "Termină primul test", t: s => s.tests >= 1},
+  {k: "t10", g: "scroll", c: "var(--avatar-slate)", n: "Ucenic harnic", d: "Termină 10 teste diferite", t: s => s.tests >= 10},
+  {k: "t40", g: "book", c: "var(--avatar-ink)", n: "Cărturar", d: "Termină 40 de teste diferite", t: s => s.tests >= 40},
+  {k: "s90", g: "crown", c: "var(--avatar-earth)", n: "Cunună de aur", d: "Ia cel puțin 90 de puncte la un test", t: s => s.best >= 90},
+  {k: "s100", g: "harp", c: "var(--avatar-umber)", n: "Fără greșeală", d: "Ia 100 de puncte la un test", t: s => s.best >= 100},
+  {k: "z3", g: "flame", c: "var(--avatar-earth)", n: "Flacără", d: "Învață 3 zile la rând", t: s => s.streak >= 3},
+  {k: "z7", g: "lamp", c: "var(--avatar-ochre)", n: "Candela aprinsă", d: "Învață 7 zile la rând", t: s => s.streak >= 7},
+  {k: "z30", g: "sun", c: "var(--avatar-umber)", n: "Credincios în puțin", d: "Învață 30 de zile la rând", t: s => s.streak >= 30, gl: "star"},
+  {k: "r10", g: "key", c: "var(--avatar-iron)", n: "Cititor", d: "Studiază 10 capitole în ghid", t: s => s.read >= 10},
+  {k: "r1s", g: "ark", c: "var(--avatar-slate)", n: "1 Samuel citit", d: "Studiază toate cele 31 de capitole", t: s => s.r1 >= 31},
+  {k: "r2s", g: "crown", c: "var(--avatar-iron)", n: "2 Samuel citit", d: "Studiază toate cele 24 de capitole", t: s => s.r2 >= 24},
+  {k: "qz", g: "eye", c: "var(--avatar-iron)", n: "Ochi ager", d: "Răspunde corect la tot la „Verifică-te”", t: s => s.qz},
+  {k: "m1", g: "dove", c: "var(--avatar-ink)", n: "Primul verset", d: "Fă un exercițiu de memorare", t: s => s.memo >= 1},
+  {k: "m90", g: "sling", c: "var(--avatar-iron)", n: "Ca David", d: "Ia 90+ la nivelul Greu, la memorare", t: s => s.memoHard},
+  {k: "duel", g: "shield", c: "var(--avatar-ink)", n: "Viteaz", d: "Joacă un duel cu un prieten", t: s => s.duel},
+  {k: "rec", g: "water", c: "var(--avatar-slate)", n: "Curățit", d: "Lămurește toate greșelile de recapitulat", t: s => s.recClean},
+  {k: "qd7", g: "star", c: "var(--avatar-earth)", n: "Steaua dimineții", d: "Răspunde la 7 întrebări ale zilei", t: s => s.qotd >= 7},
+  {k: "cine", g: "trumpet", c: "var(--avatar-iron)", n: "Ureche ascultătoare", d: "10 din 10 la „Cine a zis?”", t: s => s.cine},
+  {k: "av", g: "heart", c: "var(--avatar-umber)", n: "Semnul meu", d: "Alege-ți semnul în profil", t: s => s.av}
 ];
 function badgeStats() {
   const h = hist(), keys = Object.keys(h).filter(k => !k.includes(":v")), rd = gRead(), mh = mhist();
@@ -2416,7 +2458,7 @@ new MutationObserver(() => { clearTimeout(hsEnhance.t); hsEnhance.t = setTimeout
 
 /* ---------- Avatar ---------- */
 const AV_G = ["sling", "harp", "crown", "dove", "lamp", "shield", "star", "anchor", "heart", "key", "tent", "book", "flame", "trumpet", "oil", "sword"];
-const AV_C = ["#20385F", "#763849", "#B7791F", "#2C7A7B", "#6B4FA0", "#3F7D4E", "#2F6F9F", "#A8455E"];
+const AV_C = ["var(--avatar-ink)", "var(--avatar-earth)", "var(--avatar-ochre)", "var(--avatar-iron)", "var(--avatar-iron)", "var(--avatar-iron)", "var(--avatar-slate)", "var(--avatar-umber)"];
 const myAv = () => LS.get("tin_av", "");
 const avHtml = (av, cls = "") => { if (!av) return `<span class="av0 ${cls}">${I.home}</span>`; const [g, c] = av.split("-"); return `<span class="avt ${cls}" style="--ac:${AV_C[+c] || AV_C[0]}">${glyph(AV_G.includes(g) ? g : "star")}</span>`; };
 const avPh = name => `<span class="av-ph" data-n="${esc(name)}"></span>`;
@@ -2427,7 +2469,15 @@ async function fillAvatars(root) {
   if (need.length) { try { (await API.rpc("get_avatars", {p_names: need})).forEach(r => AVC[r.name_key] = r.av); need.forEach(n => { if (!(nameKey(n) in AVC)) AVC[nameKey(n)] = ""; }); } catch (e) { return; } }
   els.forEach(e => { e.classList.add("done"); e.innerHTML = avHtml(AVC[nameKey(e.dataset.n)] || "", "sm"); });
 }
-function syncProfile() { const av = myAv(); if (S.name && av) API.rpc("set_profile", {p_name: S.name, p_av: av}).catch(() => {}); }
+const profileWrites = new Map();
+function syncProfile() {
+  const name = S.name, avatar = myAv(), key = nameKey(name);
+  if (!name || !avatar || profileWrites.get(key) === avatar) return;
+  profileWrites.set(key, avatar);
+  API.rpc("set_profile", {p_name: name, p_av: avatar}).catch(() => {
+    if (profileWrites.get(key) === avatar) profileWrites.delete(key);
+  });
+}
 function pageProfile() {
   renderNav("profile"); topbar({back: "#acasa", title: "Profilul meu"});
   let av = myAv() || "sling-0";
@@ -2456,7 +2506,7 @@ function qotdCard() {
   return `<div class="card qotd" id="qotd"><div class="qotd-h"><span class="qd-ic">${glyph("star")}</span><div><div class="eyebrow">Întrebarea zilei</div><small class="muted">${new Date().toLocaleDateString("ro-RO", {day: "numeric", month: "long"})} · aceeași pentru toți</small></div></div>
     <div class="qotd-q">${esc(q.text)}</div>
     <div class="qotd-o">${q.opts.map((o, i) => { const c = done ? (q.cor.includes(i) ? "right" : done.a === i ? "wrong" : "") : ""; return `<button class="${c}" data-i="${i}" ${done ? "disabled" : ""}><b>${q.type === "tf" ? o[0] : L[i]}</b>${esc(o)}</button>`; }).join("")}</div>
-    <div class="qotd-f" id="qotdF">${done ? `${done.ok ? "✅ Corect!" : "❌ Nu de data asta."} <span class="muted">${esc(q.ref)}</span>` : `<span class="muted">Un singur răspuns pe zi. Mâine vine alta.</span>`}</div></div>`;
+    <div class="qotd-f" id="qotdF">${done ? `${done.ok ? "Corect!" : "Mai încearcă mâine."} <span class="muted">${esc(q.ref)}</span>` : `<span class="muted">Un singur răspuns pe zi. Mâine vine alta.</span>`}</div></div>`;
 }
 function bindQotd() {
   const box = $("#qotd"); if (!box) return; const q = qotdQ(), d = dayKey();
@@ -2476,7 +2526,7 @@ function countdownCard() {
   const z = daysTo(e.d), start = new Date(2026, 9, 1), endD = new Date(e.d + "T00:00:00"), pct = Math.max(0, Math.min(1, (Date.now() - start) / (endD - start)));
   const all = [...ENC.high, ...ENC.mid, ...ENC.low], wk = Math.floor(Date.now() / (7 * 864e5)), v = all[wk % all.length];
   const R = 46, CC = 2 * Math.PI * R;
-  return `<div class="card cdown"><div class="cd-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--fill)" stroke-width="9"/><circle cx="55" cy="55" r="${R}" fill="none" stroke="url(#cdg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${CC}" stroke-dashoffset="${CC * (1 - pct)}" transform="rotate(-90 55 55)"/><defs><linearGradient id="cdg"><stop offset="0" stop-color="#20385F"/><stop offset="1" stop-color="#A8455E"/></linearGradient></defs></svg><div><b>${z}</b><small>${z === 1 ? "zi" : "zile"}</small></div></div>
+  return `<div class="card cdown"><div class="cd-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--fill)" stroke-width="9"/><circle cx="55" cy="55" r="${R}" fill="none" stroke="url(#cdg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${CC}" stroke-dashoffset="${CC * (1 - pct)}" transform="rotate(-90 55 55)"/><defs><linearGradient id="cdg"><stop offset="0" stop-color="var(--avatar-ink)"/><stop offset="1" stop-color="var(--avatar-umber)"/></linearGradient></defs></svg><div><b>${z}</b><small>${z === 1 ? "zi" : "zile"}</small></div></div>
     <div class="cd-t"><div class="eyebrow">Până la ${esc(e.n.toLowerCase())}</div><b>${esc(fmtD(e.d))}</b><q>${esc(v[1])}</q><cite>${esc(v[0])} · versetul săptămânii</cite></div></div>`;
 }
 
@@ -2536,7 +2586,7 @@ function drawPZ() {
     <div class="pz-q">${esc(q.text)}</div>
     <div class="pz-o ${q.type === "tf" ? "tf2" : ""}">${q.opts.map((o, i) => `<div class="${PZ.show ? (q.cor.includes(i) ? "right" : "dim") : ""}"><b>${q.type === "tf" ? o[0] : L[i]}</b>${esc(o)}</div>`).join("")}</div>
     ${PZ.show ? `<div class="pz-ref">${I.book}${esc(q.ref)}${q.type === "ms" && !q.cor.length ? " · niciun răspuns corect" : ""}</div>` : ""}
-    <div class="pz-acts">${PZ.i > 0 ? `<button class="btn ghost" id="pzBk">${I.back}Înapoi</button>` : ""}${PZ.show ? `<span class="muted">Apasă <b>+</b> la echipa care a răspuns corect. Ai greșit? Apasă <b>−</b> sau „Anulează”.</span><button class="btn primary lg" id="pzNx">Următoarea${I.next}</button>` : `<button class="btn primary lg" id="pzSh">Arată răspunsul</button>`}<button class="btn ghost" id="pzFs">⛶ Ecran complet</button></div></div>`;
+    <div class="pz-acts">${PZ.i > 0 ? `<button class="btn ghost" id="pzBk">${I.back}Înapoi</button>` : ""}${PZ.show ? `<span class="muted">Apasă <b>+</b> la echipa care a răspuns corect. Ai greșit? Apasă <b>−</b> sau „Anulează”.</span><button class="btn primary lg" id="pzNx">Următoarea${I.next}</button>` : `<button class="btn primary lg" id="pzSh">Arată răspunsul</button>`}<button class="btn ghost" id="pzFs">${I.fullscreen}Ecran complet</button></div></div>`;
   $$(".pz-pm", el).forEach(b => b.onclick = () => pzPoint(+b.dataset.t, +b.dataset.d));
   $("#pzUndo", el).onclick = pzUndo;
   $("#pzBk") && ($("#pzBk").onclick = () => { PZ.i--; PZ.show = true; drawPZ(); });
@@ -2562,7 +2612,7 @@ function pageDiploma() {
   const s = badgeStats(), got = LS.get("tin_badges", {}), bs = BADGES.filter(b => got[b.k]), cat = prefCat() || "c45";
   const draw = () => {
     const nm = $("#dpN").value.trim() || "Numele concurentului", c = CAT[$("#dpC").value];
-    $("#dip").innerHTML = `<div class="dip-in"><svg class="dip-frame" viewBox="0 0 1000 700" preserveAspectRatio="none"><rect x="14" y="14" width="972" height="672" rx="18" fill="none" stroke="#B7791F" stroke-width="3"/><rect x="28" y="28" width="944" height="644" rx="12" fill="none" stroke="#20385F" stroke-width="1.5"/>${[[40, 40], [960, 40], [40, 660], [960, 660]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#B7791F"/>`).join("")}</svg>
+    $("#dip").innerHTML = `<div class="dip-in"><svg class="dip-frame" viewBox="0 0 1000 700" preserveAspectRatio="none"><rect x="14" y="14" width="972" height="672" rx="18" fill="none" stroke="var(--avatar-ochre)" stroke-width="3"/><rect x="28" y="28" width="944" height="644" rx="12" fill="none" stroke="var(--avatar-ink)" stroke-width="1.5"/>${[[40, 40], [960, 40], [40, 660], [960, 660]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="var(--avatar-ochre)"/>`).join("")}</svg>
       <img class="dip-logo" src="img/agape-full.svg" alt=""><div class="dip-k">Diplomă de pregătire</div>
       <div class="dip-sub">se acordă lui</div><div class="dip-n">${esc(nm)}</div>
       <div class="dip-t">pentru râvna cu care s-a pregătit pentru Concursul Biblic <b>Talantul în Negoț 2027</b>, categoria <b>${esc(c.name)}</b>,<br>studiind 1 Samuel, 2 Samuel, ${esc(c.ntName)} și Apocalipsa 1–5.</div>
@@ -2602,7 +2652,7 @@ async function checkUpdate(manual) {
 }
 function showUpdBar() {
   if ($("#updBar")) return;
-  document.body.insertAdjacentHTML("beforeend", `<div class="upd-bar" id="updBar"><span>✨ Este o versiune nouă a aplicației</span><button class="btn white" id="updGo">Actualizează</button><button class="ib" id="updX" aria-label="Închide">${I.x}</button></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="upd-bar" id="updBar"><span>Este o versiune nouă a aplicației</span><button class="btn white" id="updGo">Actualizează</button><button class="ib" id="updX" aria-label="Închide">${I.x}</button></div>`);
   $("#updGo").onclick = doUpdate; $("#updX").onclick = () => $("#updBar").remove();
 }
 async function doUpdate() {
@@ -2618,7 +2668,8 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 function route() {
   const h = CUR || "#acasa";
   document.body.classList.remove("home-view");
-  clearInterval(S.timer); $$(".scrim").forEach(e => e.remove());
+  clearInterval(S.timer);
+  while (openSheets.length) openSheets.at(-1).close(false);
   vStop();
   if (!/^#([tv]-|m-\d|mm-|qz|prezentare-joc)/.test(h)) document.body.classList.remove("testing");
   if (h !== "#prezentare-joc") document.body.classList.remove("present");
