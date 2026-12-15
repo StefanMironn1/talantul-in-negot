@@ -147,6 +147,7 @@ function topbar({back, title, sub}) {
 function openMenu() {
   const it = (h, ic, t, d) => `<a class="mrow" href="${h}"><span class="mrow-i">${ic}</span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ""}</span><span class="chev">${I.chev}</span></a>`;
   const sh = sheet(`<div class="eyebrow">Pregătire</div>
+    ${it("#versetul-zilei", I.quote, "Versetul zilei", "Biblia Cornilescu, VDC")}
     ${it("#plan", I.check, "Plan de citire", "Capitolele de azi și seria de zile")}
     ${it("#duel", I.star, "Duel cu un prieten", "10 întrebări, trimise pe WhatsApp")}
     ${it("#grupa", I.home, "Cine s-a pregătit", "Toți participanții din biserică")}
@@ -225,98 +226,76 @@ function verseOfDay() {
   return all[day % all.length];
 }
 
-/* ---------- Dashboard ---------- */
+/* ---------- Acasă ---------- */
+function resumeStudy(cur) {
+  if (!cur?.key || !(cur.ans || []).some(answer => answer != null)) return "";
+  const [id, test] = cur.key.split(":");
+  const c = CAT[id];
+  if (!c || !/^v?\d+$/.test(test)) return "";
+  const verse = test.startsWith("v"), number = Number(test.replace("v", ""));
+  const title = verse ? VERSE_MODES.find(mode => mode.k === number)?.name : `Testul ${number}`;
+  if (!title) return "";
+  return `<a class="journey-resume" href="#${verse ? "v" : "t"}-${c.id}-${number}">${I.play}<span><b>Continuă ${verse ? "antrenamentul" : "testul"}</b><small>${esc(c.short)} · ${esc(title)}</small></span>${I.next}</a>`;
+}
+
 function pageHome() {
   document.body.classList.add("home-view");
-  renderNav("home"); topbar({home: true});
-  const h = hist(), cur = LS.get("tin_cur", null), pc = prefCat();
-  const keys = Object.keys(h).filter(k => !k.includes(":v")), vkeys = Object.keys(h).filter(k => k.includes(":v"));
-  const avg = keys.length ? Math.round(keys.reduce((a, k) => a + h[k].best, 0) / keys.length) : 0;
-  const best = keys.length ? Math.max(...keys.map(k => h[k].best)) : 0;
-  const first = S.name ? S.name.split(" ")[0] : "";
-  let hero;
-  const curParts = cur && cur.key ? cur.key.split(":") : null;
-  if (curParts && CAT[curParts[0]] && (cur.ans || []).some(x => x != null)) {
-    const c = CAT[curParts[0]], isV = curParts[1].startsWith("v"), n = +curParts[1].replace("v", "");
-    const ses = isV ? makeVerseSession(c.id, n) : makeSession(c.id, n), cnt = countItems(ses.items, cur.ans || []);
-    const ttl = isV ? VERSE_MODES.find(m => m.k === n).name : `Testul ${n} · ${ses.T.title}`;
-    hero = `<div class="eyebrow">Continuă de unde ai rămas</div><h1 id="home-title" class="home-title compact">${esc(ttl)}</h1><p>${esc(c.name)} · ${cur.practice ? "mod antrenament" : "mod concurs"}</p>
-      <div class="hp"><span class="tr"><i style="width:${cnt.done / cnt.total * 100}%"></i></span><span>${cnt.done} din ${cnt.total}</span></div>
-      <div class="acts"><a class="btn white lg" href="${isV ? `#v-${c.id}-${n}` : `#t-${c.id}-${n}`}">${I.play}Continuă</a><a class="btn light lg" href="#c-${c.id}">Vezi categoria</a></div>`;
-  } else if (pc) {
-    const c = CAT[pc], t = testsFor(pc).find(t => !h[`${pc}:${t.n}`]) || testsFor(pc)[0];
-    hero = `<div class="eyebrow">Următorul pas</div><h1 id="home-title" class="home-title compact">Testul ${t.n} · ${esc(t.seg >= 0 ? SEGS[t.seg].label : "Recapitulare generală")}</h1><p>${esc(c.name)} · 31 de întrebări în formatul concursului, cu corectură și referințe biblice.</p>
-      <div class="hp"><span class="tr"><i style="width:${doneIn(h, c) / c.tests * 100}%"></i></span><span>${doneIn(h, c)} din ${c.tests} teste</span></div>
-      <div class="acts"><button class="btn white lg" id="heroGo">${I.play}Începe testul</button><a class="btn light lg" href="#c-${c.id}">Toate testele categoriei</a></div>`;
-    setTimeout(() => { const b = $("#heroGo"); if (b) b.onclick = () => startFlow(pc, t.n); });
-  } else {
-    hero = `<div class="eyebrow">Concursul Biblic · Ediția 2027</div><h1 id="home-title" class="home-title">Talantul <em>în Negoț</em></h1><p>Pregătește-te pentru concurs cu ${TOTAL} de teste biblice, un ghid capitol cu capitol și exerciții de memorare.</p>
-      <div class="acts"><a class="btn white lg" href="#teste">Alege un test ${I.next}</a><a class="btn light lg" href="#despre">Cum funcționează</a></div>`;
-  }
-  const recCat = pc || "c45", rc = CAT[recCat];
-  const recs = testsFor(recCat).filter(t => !h[`${recCat}:${t.n}`]).slice(0, 2);
-  const vd = verseOfDay();
-  const quickLinks = [
-    ["#teste", I.grid, "Teste biblice", `${TOTAL} de teste · ${CATS.length} categorii de vârstă`],
-    ["#ghid", I.book, "Ghid de studiu", "Rezumat, personaje și notițe pe capitol"],
-    ["#memorare", I.quote, "Memorare", "Apocalipsa 1–5, verset cu verset"]
+  renderNav("home"); topbar({});
+  const h = hist(), pc = prefCat(), vd = verseOfDay();
+  const completed = Object.keys(h).filter(key => !key.includes(":v")).length;
+  const resumed = resumeStudy(LS.get("tin_cur", null));
+  const destination = pc ? `#c-${pc}` : "#teste";
+  const steps = [
+    [I.book, "Descoperă concursul", "Află ce cărți vei studia, cum sunt alcătuite întrebările și când încep etapele.", "Despre concurs", "#despre"],
+    [I.quote, "Pregătește-te în ritmul tău", "Citește ghidul pe capitole și exersează separat versetele de memorat.", "Deschide ghidul", "#ghid"],
+    [I.check, "Alege primul test", `Găsește testele potrivite pentru tine în cele ${CATS.length} categorii de vârstă.`, "Vezi testele", "#teste"]
   ];
   const newsKey = "tin_news_set2";
-  content.innerHTML = `<div class="page home-page">
-    <section class="hero home-hero" aria-labelledby="home-title">
-      <div class="home-hero-copy">${hero}</div>
-      <div class="home-hero-art" aria-hidden="true">
-        <img src="/img/study-hero.webp" width="1120" height="1400" fetchpriority="high" alt="">
-        <div class="home-hero-frame"></div>
-        <div class="home-hero-scene" data-home-scene></div>
+  content.innerHTML = `<div class="page journey-home">
+    <section class="journey-hero" aria-labelledby="journey-title">
+      <div class="journey-intro"><h1 id="journey-title">Talantul <em>în Negoț</em></h1>
+        <p class="journey-lead"><b>Concursul Biblic 2027</b><br>Pregătește-te cu ${TOTAL} de teste, ghid pe capitole și exerciții de memorare.</p>
+        <div class="journey-actions"><a class="btn primary lg" href="${destination}">Începe un test ${I.next}</a><a class="journey-hero-link" href="#memorare">Exersează memorarea</a></div>
+        ${resumed}
       </div>
+      <div class="journey-art" aria-hidden="true"><div class="journey-coin-fallback"></div><div class="journey-canvas" data-journey-scene></div></div>
     </section>
-    <nav class="home-quick" aria-label="Resurse de pregătire">
-      ${quickLinks.map(([href, icon, title, sub]) => `<a href="${href}"><span class="home-quick-icon" aria-hidden="true">${icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="home-quick-arrow" aria-hidden="true">${I.next}</span></a>`).join("")}
-    </nav>
-    ${LS.get(newsKey, false) ? "" : `<div class="home-news"><span><b>Teste noi în bibliotecă.</b> Explorează Setul 2, cu testele 21–35.</span><a id="homeNewsGo" href="${pc ? `#c-${pc}` : "#teste"}">Vezi testele ${I.next}</a><button type="button" class="ib" id="homeNewsClose" aria-label="Închide anunțul">${I.x}</button></div>`}
-    <div class="sec-h home-progress"><div><h2>Progresul tău</h2>${first ? `<p>Bună, ${esc(first)}!</p>` : ""}</div><a href="#profil" class="home-profile" title="Profilul meu">${avHtml(myAv())}<span>Profilul meu</span></a></div>
-    <div class="grid g4 stats">
-      <div class="card stat"><div class="k">${I.check}Teste finalizate</div><b>${keys.length}</b><small>din ${TOTAL}</small></div>
-      <div class="card stat"><div class="k">${I.chart}Media ta</div><b>${keys.length ? avg : "–"}</b><small>puncte din 100</small></div>
-      <div class="card stat"><div class="k">${I.star}Cel mai bun scor</div><b>${keys.length ? best : "–"}</b><small>puncte</small></div>
-      <div class="card stat"><div class="k">${I.quote}Antrenamente versete</div><b>${vkeys.length}</b><small>din ${CATS.length * VERSE_MODES.length}</small></div>
-    </div>
-    <div class="grid g2" style="margin-top:16px;align-items:stretch">${countdownCard()}${qotdCard()}</div>
-    <div class="grid g2" style="margin-top:16px;align-items:stretch">${planCardHtml()}
-      <div class="grid" style="gap:12px">${(() => { const wn = Object.keys(wrongAll()).length; return `<button class="card mmode" id="recGo"><span class="mm-ic" style="background:linear-gradient(145deg,#A8455E,#763849)">↺</span><span class="grow"><b>Recapitularea greșelilor</b><span>${wn ? `${wn} ${wn === 1 ? "întrebare greșită" : "întrebări greșite"} din teste, de lămurit` : "Întrebările greșite din teste vor apărea aici"}</span></span><span class="chev">${I.chev}</span></button>`; })()}
-        <a class="card mmode" href="#duel"><span class="mm-ic" style="background:linear-gradient(145deg,#2F6F9F,#20385F)">⚔</span><span class="grow"><b>Duel cu un prieten</b><span>10 întrebări, aceleași pentru amândoi, trimise pe WhatsApp</span></span><span class="chev">${I.chev}</span></a>
-        <a class="card mmode" href="#grupa"><span class="mm-ic" style="background:linear-gradient(145deg,#3F7D4E,#2C5A38)">♟</span><span class="grow"><b>Cine s-a pregătit</b><span>Toți participanții din biserică și cât au lucrat</span></span><span class="chev">${I.chev}</span></a></div></div>
-    ${badgesStrip()}
-    <div class="sec-h"><div><h2>Jocuri și activități</h2><p>Pentru acasă, cu prietenii sau la biserică</p></div></div>
-    <div class="acts-grid">
-      <a class="act-card" href="#cine" style="--c1:#2C7A7B;--c2:#1D5455">${glyph("trumpet")}<b>Cine a zis?</b><span>Ghicește cine a rostit citatul</span></a>
-      <a class="act-card" href="#duel" style="--c1:#2F6F9F;--c2:#20385F">${glyph("shield")}<b>Duel</b><span>Provoacă un prieten pe WhatsApp</span></a>
-      <a class="act-card" href="#prezentare" style="--c1:#763849;--c2:#4F2431">${glyph("eye")}<b>Prezentare</b><span>Concurs pe echipe, pe ecran mare</span></a>
-      <a class="act-card" href="#diploma" style="--c1:#B7791F;--c2:#7F520F">${glyph("crown")}<b>Diplomă</b><span>Cu numele tău și insignele</span></a>
-    </div>
-    <div class="sec-h"><div><h2>Recomandate pentru tine</h2><p>${pc ? esc(rc.name) : "Alege-ți categoria ca să primești recomandări potrivite"}</p></div><a href="#teste">Biblioteca de teste</a></div>
-    <div class="grid g3" id="recs">${recs.map(t => testCard(recCat, t, h)).join("")}${verseCard(recCat, VERSE_MODES[0], h)}</div>
-    <a class="card memo-band" href="#ghid"><span class="ic-tile" style="background:linear-gradient(145deg,#20385F,#14233F)">${I.book}</span>
-      <span class="grow"><span class="eyebrow">Nou · Ghid de studiu</span><b>Fișă pentru fiecare capitol</b><span class="muted">Rezumat, personaje, hartă, numere și notițele din caietul categoriei tale, pentru 1 și 2 Samuel și cartea ta din Noul Testament.</span></span><span class="btn primary">Deschide${I.next}</span></a>
-    <a class="card memo-band" href="#memorare" style="margin-top:12px"><span class="ic-tile" style="background:linear-gradient(145deg,${MEMO_COLOR},${shade(MEMO_COLOR)})">${I.quote}</span>
-      <span class="grow"><span class="eyebrow">Nou · Memorare</span><b>Apocalipsa 1–5, verset cu verset</b><span class="muted">Completează cuvintele lipsă dintre variante care seamănă între ele. Trei niveluri pe fiecare capitol și clasament separat.</span></span><span class="btn primary">Începe${I.next}</span></a>
-    <div class="sec-h"><div><h2>Categorii de vârstă</h2><p>Categoria se stabilește după clasa sau vârsta de la 1 ianuarie 2027</p></div></div>
-    <div class="grid g4">${CATS.map(c => catCard(c, h)).join("")}</div>
-    <div class="grid g2" style="margin-top:40px;align-items:start">
-      <div><div class="sec-h" style="margin-top:0"><h2>Versetul zilei</h2></div><div class="card verse-card"><q>„${esc(vd.text)}”</q><cite>${esc(vd.ref)}</cite></div>
-        <div class="card verse-card" style="margin-top:16px"><q>„Strâng Cuvântul Tău în inima mea, ca să nu păcătuiesc împotriva Ta!”</q><cite>Psalmii 119:11 · versetul concursului</cite></div></div>
-      <div><div class="sec-h" style="margin-top:0"><h2>Clasament</h2><a href="#clasament">Vezi tot</a></div><div id="podium"><div class="card"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div></div>
-    </div>
+    <section class="journey-story" aria-labelledby="journey-story-title">
+      <div class="journey-story-head"><h2 id="journey-story-title">Drumul talantului</h2><p>De la primul capitol la primul test.</p></div>
+      <ol class="journey-stops" data-journey-stops>${steps.map(([icon, title, copy, label, href]) => `<li><span class="journey-stop-symbol" aria-hidden="true">${icon}</span><div><h3>${title}</h3><p>${copy}</p><a href="${href}">${label}</a></div></li>`).join("")}</ol>
+    </section>
+    <a class="journey-verse-link" href="#versetul-zilei"><span><strong>Versetul zilei</strong><small>${esc(vd.ref)} · Cornilescu, VDC</small></span>${I.next}</a>
+    <section class="journey-study" aria-labelledby="journey-study-title">
+      <div class="journey-study-title"><h2 id="journey-study-title">Pregătirea ta</h2><a href="#profil" class="journey-study-profile">${I.home} Profilul meu</a></div>
+      <dl class="journey-study-progress"><div><dt>Teste finalizate</dt><dd>${completed}<small> din ${TOTAL}</small></dd></div>
+        <div><dt>Antrenamente pe versete</dt><dd>${Object.keys(h).length - completed}</dd></div></dl>
+      <div class="journey-study-links">
+        <a href="#plan">${I.book}<span>Plan de citire</span>${I.next}</a>
+        <button id="recGo" type="button">${I.redo}<span>Recapitularea greșelilor</span>${I.next}</button>
+        <a href="#insigne">${I.star}<span>Insignele tale</span>${I.next}</a>
+        <a href="#clasament">${I.trophy}<span>Clasament</span>${I.next}</a>
+      </div>
+      ${LS.get(newsKey, false) ? "" : `<div class="journey-news"><span>Setul 2 este disponibil în bibliotecă, cu testele 21–35.</span><a id="homeNewsGo" href="${destination}">Vezi testele</a><button type="button" class="ib" id="homeNewsClose" aria-label="Închide anunțul">${I.x}</button></div>`}
+    </section>
+    <div class="journey-exercise">${countdownCard()}${qotdCard()}</div>
     ${installCard()}${foot()}
   </div>`;
-  bindCards(content); bindInstall(); loadPodiumMini($("#podium"));
-  $("#recGo").onclick = startRecap; bindQotd();
-  $("#homeNewsClose")?.addEventListener("click", e => { LS.set(newsKey, true); e.currentTarget.closest(".home-news").remove(); });
+  bindInstall(); bindQotd();
+  $("#recGo").onclick = startRecap;
+  $("#homeNewsClose")?.addEventListener("click", event => { LS.set(newsKey, true); event.currentTarget.closest(".journey-news").remove(); });
   $("#homeNewsGo")?.addEventListener("click", () => {
     LS.set(newsKey, true);
     if (pc) requestAnimationFrame(() => $("#set2")?.scrollIntoView({block: "start"}));
   });
+}
+
+function pageDailyVerse() {
+  renderNav("home"); topbar({back: "#acasa", title: "Versetul zilei"});
+  const verse = verseOfDay();
+  content.innerHTML = `<div class="page journey-verse"><section class="journey-verse-page" aria-labelledby="verse-title">
+    <h1 id="verse-title">Versetul zilei</h1><blockquote>${esc(verse.text)}</blockquote><cite>${esc(verse.ref)} · Cornilescu, VDC</cite>
+    <div class="journey-actions"><a class="btn primary" href="#memorare">Exersează memorarea ${I.next}</a><a class="journey-hero-link" href="#acasa">Înapoi acasă</a></div>
+    </section>${foot()}</div>`;
 }
 
 /* ---------- Bibliotecă ---------- */
@@ -2335,6 +2314,7 @@ function route() {
   else if ((m = h.match(/^#m-clasament(?:-(\d))?$/))) pageMemoBoard(m[1] ? +m[1] : null);
   else if (h === "#memorare") pageMemo();
   else if (h === "#ghid") pageGhid();
+  else if (h === "#versetul-zilei") pageDailyVerse();
   else if (h === "#qz") pageQuiz();
   else if ((m = h.match(/^#duel(?:-([0-9a-f]+))?$/))) pageDuel(m[1]);
   else if (h === "#plan") pagePlan();

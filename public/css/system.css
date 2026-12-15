@@ -123,7 +123,6 @@ html[data-theme="dark"] .site-brand .mark { background: var(--cream); border-rad
 .site-nav a:is(:hover, [aria-current]) { color: var(--text); }
 .site-nav a[aria-current]::after { position: absolute; content: ""; inset: auto 0 6px; height: 2px; background: var(--gold); }
 .top .site-controls .ib, .top .site-heading .ib { min-width: 44px; width: 44px; height: 44px; border: 0; border-radius: var(--r-s); color: var(--text); }
-.home-news :is(a, .ib), .home-profile { min-height: 44px; min-width: 44px; }
 .site-controls .ib svg { width: 20px; height: 20px; }
 .theme-menu { position: relative; }
 .theme-menu summary { cursor: pointer; list-style: none; }
