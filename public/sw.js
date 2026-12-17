@@ -1,5 +1,5 @@
 // Service worker: aplicația merge și fără internet, iar la fiecare deschidere ia versiunea nouă de pe server.
-const CACHE = "talantul-v29";
+const CACHE = "talantul-v30";
 const CORE = [
   "./", "index.html", "css/app.css", "css/system.css", "css/journey.css", "css/library.css", "css/journey-test.css", "css/journey-board.css",
   "js/theme.js", "js/config.js", "js/engine.js", "js/app.js", "js/data/bank_sam.js", "js/data/bank_nt.js",
@@ -7,6 +7,7 @@ const CORE = [
   "manifest.webmanifest", "icons/icon-192.png", "img/logo-mark.svg", "img/agape-full.svg", "img/agape-full-dark.svg", "img/journey-coin.webp"
 ];
 const FONTS = [
+  "fonts/story.css", "fonts/baloo-2-latin-wght-normal.woff2", "fonts/baloo-2-latin-ext-wght-normal.woff2", "fonts/literata-latin-wght-normal.woff2", "fonts/literata-latin-ext-wght-normal.woff2",
   "fonts/fonts.css", "fonts/inter-latin-wght-normal.woff2", "fonts/inter-latin-ext-wght-normal.woff2",
   "fonts/instrument-serif-latin-400-normal.woff2", "fonts/instrument-serif-latin-ext-400-normal.woff2",
   "fonts/instrument-serif-latin-400-italic.woff2", "fonts/instrument-serif-latin-ext-400-italic.woff2"

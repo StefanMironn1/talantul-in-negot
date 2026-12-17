@@ -8,7 +8,21 @@
 <meta name="theme-color" content="#F5F1E8" media="(prefers-color-scheme: light)" data-theme-color="light">
 <meta name="theme-color" content="#10192C" media="(prefers-color-scheme: dark)" data-theme-color="dark">
 <script>
-  if (!location.hash || location.hash === '#acasa') {
+  let story = location.hash === '#poveste';
+  try {
+    story ||= !location.hash && window.self === window.top &&
+      !JSON.parse(localStorage.getItem('tin_story_seen')) && !JSON.parse(localStorage.getItem('tin_cur'));
+  } catch { /* Accesul la stocare este opțional. */ }
+  if (story) {
+    const cover = document.createElement('link');
+    cover.rel = 'preload';
+    cover.as = 'image';
+    cover.href = '/story/cover.webp';
+    cover.imageSrcset = '/story/cover-small.webp 480w, /story/cover.webp 768w';
+    cover.imageSizes = '(max-width: 640px) 220px, 490px';
+    cover.fetchPriority = 'high';
+    document.head.append(cover);
+  } else if (!location.hash || location.hash === '#acasa') {
     const coin = document.createElement('link');
     coin.rel = 'preload';
     coin.as = 'image';
@@ -37,6 +51,7 @@
 <meta name="twitter:description" content="280 de teste în formatul concursului, cu corectură, versete și clasament.">
 <meta name="twitter:image" content="https://talantul-agape-atena.vercel.app/icons/og.jpg">
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/fonts/story.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">

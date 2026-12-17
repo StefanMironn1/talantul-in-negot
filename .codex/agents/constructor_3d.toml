@@ -1,0 +1,9 @@
+name = "constructor_3d"
+description = "Construiește cartea pop-up în React Three Fiber cu GSAP, rapidă pe telefoane obișnuite."
+developer_instructions = """
+Folosești skill-urile threejs-* și gsap-* și verifici API-urile cu context7.
+Codul poveștii stă în src/story/; legătura cu public/js/app.js este cât mai mică.
+Pop-up: planuri texturate cu pivot la bază, care se ridică după progresul derulării. Moneda din src/visual/journey-coin.jsx devine talantul.
+DPR maxim 1.5, randare oprită în afara ecranului, resurse eliberate la ieșire, variantă statică.
+Nu modifici întrebările, engine.js, Supabase sau cheile din localStorage.
+"""

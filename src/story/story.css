@@ -1,0 +1,305 @@
+/* A bound book, lit from above and to the left. */
+body.story-view { --font: var(--display); --serif: var(--display); font-family: var(--display); }
+body.story-view, .tale-replay {
+  --ink: #23275c;
+  --lake: #2f7fb5;
+  --wheat: #f4b93e;
+  --linen: #f3e7cf;
+  --berry: #c2364b;
+  --display: "Baloo 2", ui-rounded, sans-serif;
+  --reading: Literata, Georgia, serif;
+  --sky: color-mix(in srgb, var(--lake) 32%, #fbfcf4);
+  --words: var(--ink);
+  --edge: color-mix(in srgb, var(--ink) 24%, transparent);
+  --shadow: rgb(20 30 55 / 30%);
+  --paper: #fff6df;
+}
+html[data-theme=dark] body.story-view, html[data-theme=dark] .tale-replay {
+  --sky: color-mix(in srgb, var(--ink) 42%, #040c26);
+  --words: var(--paper);
+  --edge: color-mix(in srgb, var(--linen) 35%, transparent);
+  --shadow: rgb(1 5 27 / 55%);
+}
+.story-view .main { padding: 0; }
+.story-view #top, .story-view #tabbar { display: none; }
+.story-view, html:has(.story-view) { background: var(--sky, #bbd5e0); }
+.tale, .tale button, .tale a { font-family: var(--display); color: var(--words); }
+.tale-replay {
+  display: inline-flex; gap: .55em; align-items: center; min-height: 44px;
+  font: 700 1.15rem/1.2 var(--display); color: var(--words);
+}
+.tale-replay svg { width: 22px; }
+.tale-replay:hover, .tale-skip:hover { text-decoration: underline; text-underline-offset: .22em; }
+.tale { min-height: 100svh; background-color: var(--sky); }
+.tale-moving::after { content: ""; height: calc(100dvh + 400px); display: block; }
+.tale-moving .tale-frame { position: fixed; inset: 0; overflow-x: clip; overflow-y: auto; }
+.tale-frame {
+  --open: 0; --fold: 0; --reveal: 0; --hide-cover: 0;
+  position: sticky; top: 0; isolation: isolate; overflow: clip; min-height: 100dvh;
+  display: grid; grid-template-rows: auto 1fr;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--sky);
+}
+.tale-frame::before {
+  content: ""; pointer-events: none; position: absolute; inset: 0; z-index: -1;
+  background: url('/story/grain.webp'); mix-blend-mode: soft-light; opacity: .42;
+}
+.tale-frame ::selection { background: var(--wheat); color: var(--ink); }
+.tale :where(button, a) { cursor: pointer; touch-action: manipulation; }
+.tale button { border: 0; background: none; padding: 0; }
+.tale :is(button,a):focus-visible { outline: 3px solid var(--words); outline-offset: 5px; }
+.tale svg { width: 23px; height: 23px; }
+.tale-bar {
+  display: flex; align-items: center; position: relative; z-index: 4;
+  gap: clamp(12px, 2.4vw, 40px); padding: clamp(12px, 2.8svh, 29px) clamp(16px, 4vw, 80px) 0;
+}
+.tale-brand, .tale-skip, .tale-tools, .tale-actions { display: flex; align-items: center; }
+.tale-brand { margin-right: auto; gap: 12px; font-size: 1.4rem; letter-spacing: -.025em; font-weight: 750; min-height: 44px; }
+.tale-brand .mark { width: 44px; height: 44px; }
+html[data-theme=dark] .tale-brand .mark { content: url('/img/logo-mark-white.svg'); }
+.tale-tools { gap: 10px; }
+.tale .tale-icon {
+  display: grid; place-items: center; border-radius: 50%; width: 46px; height: 46px;
+  background: color-mix(in srgb, var(--paper) 48%, transparent);
+  color: var(--ink);
+}
+html[data-theme=dark] .tale-icon { background: rgb(255 246 223 / 13%); color: var(--paper); }
+.tale-skip { gap: 6px; min-height: 44px; font-size: 1.14rem; font-weight: 680; }
+.tale-skip svg { width: 19px; height: 19px; }
+.tale-body { display: grid; text-align: center; }
+.tale-set { pointer-events: none; position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.tale-set img { position: absolute; filter: drop-shadow(4px 11px 6px var(--shadow)); }
+.tale-leaf { width: clamp(240px, 32vw, 580px); left: -9%; bottom: 4%; transform: rotate(38deg); }
+.tale-fruit { width: clamp(212px, 29vw, 525px); right: -9%; top: 32%; transform: rotate(58deg); }
+.tale-set { opacity: calc(1 - var(--reveal)); }
+html[data-theme=dark] .tale-frame::after {
+  content: ""; position: absolute; z-index: -2; inset: 0; pointer-events: none;
+  background: url('/story/stars.webp') 8% 23% / 27% auto no-repeat,
+              url('/story/stars.webp') 94% 80% / 31% auto no-repeat,
+              url('/story/star.webp') 77% 18% / 3.2% auto no-repeat,
+              url('/story/star.webp') 16% 58% / 2.4% auto no-repeat;
+}
+html[data-theme=dark] .tale-frame.is-open::after { display: none; }
+.tale-bag b { display: none; }
+.tale-stage.no-art:not(.is-rendered) {
+  display: flex; width: min(90vw, 480px); aspect-ratio: auto;
+  gap: 12px; margin-block: 4svh; justify-content: center;
+}
+.tale-stage.no-art .tale-picture { display: none; }
+.tale-stage.no-art:not(.is-rendered) .tale-bag {
+  position: relative; inset: auto; transform: none; width: 30%; border-radius: 18px;
+  background: var(--paper); color: var(--ink); font-size: 1rem; line-height: 1.1;
+}
+.no-art:not(.is-rendered) .tale-bag b { display: block; }
+.no-art:not(.is-rendered) .tale-bag span { background: var(--wheat); }
+.tale-lid img[hidden] { display: none; }
+.tale-intro, .departure {
+  grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  align-self: stretch; min-width: 0;
+}
+.tale-intro {
+  position: relative; z-index: 2; gap: clamp(50px, 7.3svh, 85px); padding: 36px 0 42px;
+  opacity: calc(1 - var(--hide-cover));
+}
+.tale-intro[inert], .departure[inert] { pointer-events: none; }
+.is-open .tale-intro { z-index: 0; }
+.tale-book {
+  position: relative; width: min(73vw, 47svh, 495px); aspect-ratio: 3/4; container-type: inline-size;
+  perspective: 2100px; cursor: pointer; transform-style: preserve-3d;
+  transform: perspective(1450px) translate(calc(43% * var(--open)),calc(18% * var(--open)))
+    rotateX(calc(9deg + 44deg * var(--open))) rotateY(calc(5deg - 5deg * var(--open))) rotateZ(calc(-5deg + 5deg * var(--open)))
+    scale(calc(1 - .32 * var(--open)));
+}
+.tale-lid, .tale-pages, .tale-lid img, .tale-lid::after, .tale-pages::before {
+  position: absolute; inset: 0; border-radius: 1.5cqi 3cqi 3cqi 1.5cqi;
+}
+.tale-pages {
+  inset: 1% -2% -2.7% .5%; background: var(--ink);
+  box-shadow: .9cqi 1.4cqi 1.6cqi var(--shadow), 4.2cqi 6cqi 9cqi var(--shadow);
+}
+.tale-pages::before {
+  content: ""; bottom: 1%; right: .6%; border-radius: 1cqi 2cqi 2cqi 1cqi;
+  background: var(--linen); box-shadow: inset -.5cqi -.5cqi .1cqi #f1e0bb, inset -.9cqi -1cqi .2cqi #bca47d, inset -1.3cqi -1.7cqi .1cqi #f8edcc;
+}
+.tale-pages i {
+  position: absolute; right: 12%; bottom: -7.5%; width: 8%; height: 11%;
+  background: var(--berry) url('/story/grain.webp'); background-blend-mode: soft-light;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%); transform: rotate(-2deg);
+}
+.tale-lid {
+  background: var(--ink); transform-origin: left center; transform-style: preserve-3d;
+  box-shadow: 0 .7cqi .3cqi var(--shadow); transform: rotateY(calc(-168deg * var(--open)));
+}
+.tale-lid::after {
+  content: ""; background: var(--linen) url('/story/grain.webp'); background-blend-mode: soft-light;
+  backface-visibility: hidden; transform: rotateY(180deg) translateZ(1px);
+}
+.tale-lid img { width: 100%; height: 100%; }
+.tale-lid h1, .tale-lid p {
+  position: absolute; width: 100%; color: var(--paper); margin: 0; left: 0;
+  font-family: var(--display); text-align: center; transform: translateZ(1px);
+}
+.tale-lid h1 { top: 21%; font-size: 17cqi; font-weight: 770; letter-spacing: -.035em; line-height: .96; }
+.tale-lid p { top: 50.5%; font: 500 4.6cqi/1.35 var(--reading); color: var(--linen); }
+.tale .tale-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 13px;
+  background: var(--wheat); color: var(--ink); border-radius: 21px 17px 19px 15px;
+  min-height: 58px; padding: .6em 1.42em; font: 750 1.34rem/1.15 var(--display);
+  box-shadow: inset 0 -4px 0 rgb(141 73 14 / 23%), 2px 6px 12px rgb(16 32 65 / 14%);
+}
+.tale .tale-cta:hover, .tale .tale-icon:hover { background-color: #ffce63; color: var(--ink); }
+.tale-cta:active, .tale-icon:active { transform: translateY(2px); }
+.tale-intro .tale-cta { opacity: calc(1 - var(--open)); }
+
+/* The stage coordinates are shared with the orthographic camera in book.jsx. */
+.departure {
+  position: relative; z-index: 1; padding: 5px 0 24px;
+  opacity: var(--reveal);
+  font: 440 clamp(1rem, 1.94svh, 1.22rem)/1.5 var(--reading);
+}
+.departure-heading, .departure-end { opacity: var(--words-in, 0); position: relative; z-index: 1; width: min(92vw, 780px); }
+.departure-heading h2 {
+  outline: none; font: 780 clamp(2.6rem, 6.4svh, 4.5rem)/1.04 var(--display);
+  letter-spacing: -.032em; color: inherit;
+}
+.departure-heading p { margin: .35em auto 0; text-wrap: balance; }
+.tale-stage {
+  position: relative; width: min(98vw, 103svh, 1190px); aspect-ratio: 1.8;
+  flex: none; margin-block: 6px 14px; container-type: inline-size;
+  transform: translateY(calc(8% - 8% * var(--reveal)));
+}
+.tale-canvas, .tale-picture {
+  position: absolute; inset: 0;
+  filter: drop-shadow(.75cqi 1.7cqi 1.85cqi var(--shadow));
+}
+.tale-canvas { opacity: 0; }
+.is-rendered .tale-canvas { opacity: 1; }
+.is-rendered .tale-picture { visibility: hidden; }
+.tale-picture img {
+  position: absolute; transform: translate(-50%,-100%); left: var(--x); top: var(--base);
+  width: var(--width, auto); height: var(--height, auto); max-width: none;
+  filter: drop-shadow(.4cqi .75cqi .48cqi rgb(26 15 13 / 32%));
+}
+.tale-paper {
+  position: absolute; width: 87%; left: 6.5%; height: 45%; bottom: 8%;
+  transform: perspective(105cqi) rotateX(38deg);
+  border-radius: 2cqi; background: var(--linen) url('/story/grain.webp'); background-blend-mode: soft-light;
+  box-shadow: 0 1cqi 0 #d9c198, 0 1.3cqi 0 var(--linen), 0 2cqi 0 #ad855a, 0 2.8cqi 0 .45cqi var(--ink);
+}
+.tale-paper::after {
+  content: ""; position: absolute; inset: 0 0 0 50%; border-radius: 0 2cqi 2cqi 0;
+  box-shadow: inset 1.8cqi -.5cqi 2.6cqi -1.6cqi #b19672;
+}
+html[data-theme=dark] .tale-day, html:not([data-theme=dark]) .tale-night { display: none; }
+.tale-picture .tale-land { height: 43%; }
+.tale-picture img.tale-day { width: 84%; left: 54%; }
+html[data-theme=dark] .tale-picture img.tale-land { filter: brightness(.77) saturate(.78); }
+.tale-bag[data-bag="5"] { --pos: 24%; --size: 12%; }
+.tale-bag[data-bag="2"] { --pos: 42%; --size: 11%; }
+.tale-bag[data-bag="1"] { --pos: 60%; --size: 10%; }
+.tale .tale-bag {
+  position: absolute; left: var(--pos); top: 76%; width: var(--size); aspect-ratio: .94;
+  min-height: 44px; min-width: 44px; transform: translate(-50%, -50%); border-radius: 44%;
+  font-size: clamp(1.05rem, 3.25cqi, 2rem); font-weight: 780;
+}
+.tale-bag span {
+  position: absolute; top: -10%; right: -9%; display: grid; place-items: center;
+  aspect-ratio: 1; width: 1.56em; background: var(--paper); color: var(--ink); border-radius: 50%;
+  box-shadow: 1px 3px 6px var(--shadow); opacity: 0;
+}
+.tale-bag.counting span { opacity: 1; }
+.tale-bag:hover, .tale .tale-bag:focus-visible { outline: 3px dashed var(--paper); outline-offset: 0; }
+.tale .tale-bag:focus-visible { box-shadow: 0 0 0 6px var(--ink); }
+.tale-instruction { margin: 0; font: 720 clamp(1.2rem, 2.6svh, 1.55rem)/1.25 var(--display); }
+.departure-end figure { margin: clamp(8px, 1.46svh, 19px) auto 0; text-wrap: balance; }
+.departure-end blockquote { margin: 0; }
+.departure-end figcaption { margin-top: .16em; font: 620 .97rem/1.35 var(--display); }
+.tale-actions { justify-content: center; gap: 16px; margin-top: clamp(12px, 2svh, 24px); }
+.tale-actions .tale-cta { min-height: 51px; font-size: 1.15rem; }
+@media (min-width: 900px) and (min-height: 640px) {
+  .departure { margin-top: -40px; }
+}
+@media (max-width: 840px) {
+  .tale-brand span { display: none; }
+  .tale-tools { gap: 7px; }
+  .tale-icon, .tale-brand .mark { width: 44px; height: 44px; }
+  .tale-leaf { left: -20%; bottom: 1.5%; }
+  .tale-fruit { right: -25%; top: 13%; }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .tale-bar { padding: 12px 4vw 0; gap: 4vw; }
+  .tale-bar .tale-icon { width: 44px; height: 44px; }
+  .tale-brand .mark { width: 38px; height: 38px; }
+  .tale-brand { min-width: 44px; }
+  .tale-skip { font-size: 1rem; gap: 1px; }
+  .tale-leaf { width: 50vw; left: -17%; bottom: 4%; }
+  .tale-fruit { width: 42vw; right: -18%; top: 17%; }
+  .tale-intro { padding-bottom: 5svh; }
+  .tale-book { width: min(76vw, 49svh); }
+  .tale .tale-cta { font-size: 1.16rem; min-height: 54px; }
+  .departure { padding: 14px 0 18px; font-size: 1rem; }
+  .departure-heading { width: 88vw; }
+  .tale-stage { width: min(100vw, 56svh); aspect-ratio: 1.12; margin-block: clamp(6px, 2svh, 20px); }
+  .tale-bag[data-bag="5"] { --size: 17%; }
+  .tale-bag[data-bag="2"] { --size: 16%; }
+  .tale-bag[data-bag="1"] { --size: 15%; }
+  .tale-picture .tale-land { height: 36%; }
+  .tale-paper { width: 83%; left: 8.5%; }
+  .tale-picture .tale-night { width: 65%; top: 17%; }
+  .tale-picture img.tale-day { height: auto; top: 36.5%; left: 52%; }
+  .tale-picture .tale-bag-image { width: calc(var(--width) * 1.44); }
+  .departure-end figure { margin-top: 16px; font-size: .96rem; }
+  .tale-actions { margin-top: clamp(16px, 3.3svh, 32px); }
+  .tale-set { opacity: calc(1 - var(--reveal)); }
+  html[data-theme=dark] .tale-frame::after { background-position: 8% 15%, 97% 86%, 67% 12%, 12% 78%; }
+}
+@media (max-width: 360px) {
+  .tale-bar { gap: 2vw; padding-inline: 3vw; }
+  .tale-skip { font-size: .94rem; }
+  .tale-tools { gap: 4px; }
+  .tale-leaf { bottom: 0; }
+}
+@media (max-height: 730px) and (orientation: portrait) {
+  .tale-stage { margin: 0; width: min(100vw, 50svh); }
+  .departure-heading h2 { font-size: 2.4rem; }
+  .departure-end figure { margin-top: 8px; }
+  .tale-actions { margin-top: 12px; }
+  .tale-book { width: min(73vw, 46svh); }
+  .tale-intro { padding: 16px 0 24px; }
+}
+@media (max-height: 650px) and (orientation: landscape) {
+  .tale-intro { padding: 16px 0 20px; gap: 34px; }
+  .tale-book { width: 39svh; }
+  .departure { padding-block: 8px; }
+  .departure-heading h2 { font-size: 2rem; }
+  .tale-stage { width: 84svh; }
+  .tale .tale-cta { min-height: 46px; font-size: 1.05rem; }
+}
+@media (max-height: 610px) and (orientation: portrait) {
+  .tale-bar { padding-top: 6px; }
+  .departure { padding-block: 4px; font-size: .94rem; }
+  .tale-stage { width: 47svh; }
+  .departure-end figure { margin-top: 6px; font-size: .88rem; }
+  .tale-actions { margin-top: 8px; }
+  .tale-actions .tale-cta { min-height: 46px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .tale-bar { padding: 5px 3vw 0; }
+  .tale-brand span { display: none; }
+  .departure {
+    display: grid; grid-template-columns: 52% 48%; grid-template-rows: auto auto;
+    align-content: center; padding: 4px 2vw 12px; row-gap: 10px;
+  }
+  .tale-stage { grid-row: 1 / 3; width: min(100%, 128svh); margin: 0; }
+  .departure-heading, .departure-end { width: 100%; padding-inline: 8px; font-size: .875rem; line-height: 1.36; }
+  .tale-instruction { font-size: 1.04rem; }
+  .departure-end figcaption { font-size: .85rem; }
+  .tale-actions { margin-top: 8px; gap: 8px; }
+  .tale-actions .tale-cta { padding-inline: .95em; }
+  .tale-intro { flex-direction: row; gap: 7vw; }
+  .tale-book { width: min(37vw, 48svh); }
+  .tale-set img { width: 25vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tale * { transition: none; }
+}

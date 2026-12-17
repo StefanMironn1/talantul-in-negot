@@ -1,0 +1,8 @@
+# Servere MCP ale proiectului (Codex le încarcă după ce marchezi proiectul ca „trusted”).
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@latest"]
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]

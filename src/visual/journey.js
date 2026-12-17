@@ -1,3 +1,5 @@
+import '../story/index.js';
+
 const content = document.querySelector('#content');
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 
@@ -86,7 +88,7 @@ if (content) {
   window.addEventListener('talant:navigate', () => {
     if (!motion.matches) return;
     const page = content.firstElementChild;
-    if (!page || page.matches('.tw, .testing')) return;
+    if (!page || page.matches('.tw, .testing, [data-story]')) return;
     import('./journey-transition.js').then(({ transitionIn }) => {
       if (page.isConnected && motion.matches) transitionIn(page);
     }).catch(() => {

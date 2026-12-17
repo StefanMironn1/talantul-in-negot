@@ -1,39 +1,45 @@
-# Design · Talantul în Negoț 2027
+# Talantul în Negoț 2027 · Cartea talanților
 
-Direcția aprobată este **Drumul talantului**. Firul auriu pornește din scena monedei, trece prin cele trei opriri de pe Acasă și se transformă în progresul din test. La rezultat, firul se încheie într-un sigiliu.
+Cartea pop-up din hârtie este intrarea în pilda din Matei 25:14–30. Când se deschide, din mijlocul filelor se ridică drumul stăpânului. Trei pungi rămân lângă cititor. Prima întrebare la care poate răspunde un copil, chiar înainte de a citi, este „Câți talanți sunt aici?”.
 
-## Identitate
+## Intrarea în carte
 
-Centrul identității este talantul de aur, exprimat prin monedă, gravură, lumină și progres. Firul este un SVG animat la scroll. Moneda 3D apare exclusiv în deschiderea paginii Acasă. Pe telefon, titlul, inițierea testului și moneda apar în această ordine. Pe desktop, firul leagă compoziția laterală a deschiderii de cele trei opriri. Sigla Bisericii Agape Atena rămâne recognoscibilă.
+La prima vizită pe Acasă, cartea închisă ocupă centrul ecranului. Pe coperta indigo, spicele, rodiile și ramurile de măslin înconjoară titlul scris în HTML. Cotorul la stânga, grosimea filelor și semnul de carte arată cum se deschide. Atingerea copertei sau activarea butonului „Deschide cartea” ridică decorul. „Sari peste poveste” și accesul la teste funcționează de la prima afișare, inclusiv în timpul încărcării.
 
-## Teme și tokenuri
+Povestea se oferă automat o singură dată. La revenire, „Revezi povestea” deschide din nou coperta. Respectă adresa accesată direct, testul în curs și alegerea de temă. Păstrează sigla Bisericii Agape Atena, mențiunea de neafiliere și copyrightul „Ștefan Miron”.
 
-| Rol | Tema deschisă | Tema întunecată |
-| --- | --- | --- |
-| Fundal (`--bg`) | Crem `#F5F1E8` | Navy profund `#10192C` |
-| Text (`--text`) | Navy `#19253D` | Crem luminos `#F8EFDB` |
-| Acțiune și stare activă (`--accent`) | Auriu `#D7AB53` | Burgundy `#963855` |
-| Fir, metal și ornament (`--gold` și `--journey-thread`) | Aur cald și contrastant | Aur luminos pe fundal navy |
+Pe telefon, arată cotorul și ambele file deschise, cu personajele în centru și pungile deasupra marginii de jos. Mută textul în afara decupajelor. La 1440 px, lărgește scena și fă vizibile profunzimea și umbrele dintre planuri. Păstrează cartea întreagă la ambele dimensiuni. Fiecare comandă rămâne lizibilă la mărirea textului.
 
-- Definește culorile prin tokenuri semantice, inclusiv stările de răspuns, metalele de podium și materialul și luminile scenei 3D. Burgundy este rezervat temei întunecate.
-- Alegerea manuală este `Deschisă`, `Întunecată` sau `Automată`. Setarea se păstrează local. Aplică tema efectivă înainte de prima randare și urmărește schimbarea sistemului în modul automat.
-- Titlurile și întrebările folosesc Instrument Serif. Inter deservește controalele și textul funcțional. Ambele familii sunt găzduite local, cu subseturi care acoperă diacriticele românești.
+## Materiale și culoare
 
-## Experiența pe ecrane
+Hârtia are fibre fine, o muchie ușor neregulată și culoare mată de guașă. O lumină din stânga sus lasă umbre de contact la pliuri și umbre mai ample pe file. Decorul are grosime prin suprapunere. Figurile umane sunt exclusiv personajele pildei, cu expresii simple. Fără reprezentări ale lui Dumnezeu sau ale lui Isus. Toate literele, citatele, cifrele și etichetele sunt HTML.
 
-- **Acasă.** Intrarea la test este vizibilă din primul ecran pe telefon. Derularea explică în ordine concursul, pregătirea și alegerea testului. Versetul zilei primește propriul moment tipografic, cu referința VDC.
-- **Categorii și teste.** Fiecare categorie are un sigiliu gravat cu formă și simbol proprii. Se văd rapid biblioteca, starea, dificultatea și progresul. La apăsare, ecranul confirmă alegerea fără să întârzie navigarea.
-- **Întrebare.** Întrebarea se citește ca pe o pagină de carte, cu un ritm calm și răspunsuri mari. Progresul rămâne vizibil în timpul testului. Tranziția păstrează orientarea. O rafală scurtă de monede marchează răspunsul corect la dezvăluirea lui. O greșeală primește o explicație calmă și clară.
-- **Rezultat și insigne.** Scorul testului, monedele locale și clasamentul au etichete distincte. Numărul de monede câștigate se poate anima. Rezultatul conduce spre răspunsuri, versete și continuarea pregătirii. Insignele includ primul test, 10 teste și scorul perfect.
-- **Clasament.** Primii trei au locuri distincte, cu aur, argint și bronz. Lista rămâne scanabilă, filtrul de vârstă este vizibil, iar poziția concurentului curent este evidențiată când există.
+| Culoare | Rol |
+| --- | --- |
+| Indigo `#23275C` | Copertă, cer de noapte, cerneală pe in și pe grâu |
+| Albastrul lacului `#2F7FB5` | Cer de zi, apă, depărtări |
+| Măslin `#6F8B3C` | Frunziș, dealuri și pânza primului rob |
+| Grâu `#F4B93E` | Spice, talanți și acțiunea principală |
+| Rodie `#C2364B` | Semn de carte, amănunte de legătorie, sigilii |
+| Pânză de in `#F3E7CF` | File, text pe indigo, nori și veșminte |
 
-## Mișcare și accesibilitate
+Centralizează rolurile în variabile CSS. Derivă nuanțele de lumină și umbră din paletă. Tema deschisă e ziua, cea întunecată e noaptea cu stele din hârtie. Alegerea Deschisă, Întunecată sau Automată se aplică înaintea primei randări, cu urmărirea sistemului în modul automat. Pentru citire folosește perechi cu contrast de cel puțin 4,5 la 1.
 
-- React și Three.js cu React Three Fiber și drei pentru scena de aur. Moneda se rotește lent și răspunde la deget, mouse și scroll. Particulele sunt rare. Scena se încarcă lazy, are rezoluție mai mică pe telefon și cedează locul imaginii statice dacă WebGL lipsește sau performanța este slabă.
-- `public/img/journey-coin.webp` este redată din aceeași geometrie Three.js prin `renderCoinPortrait` din `src/visual/journey-coin.jsx`. Varianta mobilă folosește un raport de pixeli de 1 și lumină directă. Browserul poate păstra imaginea statică la mișcare redusă sau economisirea datelor.
-- Lenis și GSAP/ScrollTrigger susțin povestea pe Acasă. Motion susține tranzițiile și micro-interacțiunile. Modul cu mișcare redusă afișează conținutul complet, progresul și feedbackul fără mișcare inutilă. Derularea și gesturile native rămân disponibile în test.
-- Folosește ținte de minimum 44 × 44 px, focus vizibil, contrast în ambele teme și feedback care rămâne clar și fără culoare. Evită gradienții violeți generici, șabloanele repetate de carduri albe, emojiurile ca iconițe și folosirea uniformă a umbrelor sau a colțurilor rotunjite.
+Baloo 2 dă greutate titlurilor și acțiunilor. Literata dă ritmul textului narativ, al versetelor și al întrebărilor. Ambele se servesc local, cu ă, â, î, ș și ț. Folosește instrucțiuni scurte, câte una pentru gestul curent. Narațiunea și citatul biblic cu referință VDC se disting și fără culoare.
+
+## Mișcare și acces
+
+- În `src/story/`, planurile texturate din React Three Fiber și drei se rotesc în jurul muchiei inferioare. Decorul se depliază din spate spre cititor. Derularea controlează pliurile prin GSAP ScrollTrigger. Lenis se limitează la poveste și lasă libere gesturile native. Camera se înclină discret după deget sau mouse. Adâncimea de câmp este opțională doar pe desktop, departe de controale și chipuri.
+- Talantul din `src/visual/journey-coin.jsx` iese din pungă, se poate număra și, la trecerea dintre scene, conduce privirea spre următoarea filă. Sunetele de hârtie și de monede pornesc doar la cerere.
+- Controalele au minimum 44 × 44 px, focus vizibil, nume accesibile și activare cu tastatura. La mișcare redusă, economisirea datelor sau lipsa WebGL, compune aceeași scenă statică din decupaje, cu toate acțiunile și rezultatele în HTML. Păstrează textul și accesul la teste dacă imaginile lipsesc offline.
+- Pe telefon, bugetul pentru toate imaginile poveștii este sub 2 MB, cu DPR de cel mult 1,5. Încarcă 3D după primul ecran, oprește randarea la ieșirea din cadru și eliberează resursele când utilizatorul pleacă. Versiunea cache-ului PWA se actualizează fără a include ilustrațiile poveștii în precache.
+
+## Dincolo de prima filă
+
+[Storyboard-ul](docs/storyboard.md) stabilește succesiunea. [Fișa de ilustrație](docs/prompts.md) păstrează personajele și materialele de la o filă la alta. Prima etapă se termină la „Plecarea”. Scenele următoare și noul Acasă țin de etapa a doua.
+
+În etapa a treia, întrebarea se citește pe o pagină liniștită, cu răspunsuri mari și fără 3D în spatele textului. Un talant cade în borcanul de lut pentru fiecare răspuns corect, la verificarea din antrenament sau la rezultatul din concurs. Monedele locale și scorul public se explică separat. Insignele sunt sigilii de ceară. Clasamentul are un podium din hârtie, filtru de categorie și locul participantului ușor de găsit.
 
 ## Verificare
 
-După fiecare etapă, rulează Playwright și inspectează capturi la 390 și 1440 px, în ambele teme. Continuă cu `/impeccable critique` și corectează problemele înainte de pasul următor. Încheie cu `/impeccable audit`, `/impeccable polish` și verificarea Lighthouse mobil.
+Blochează `**/rest/v1/rpc/submit_*` înainte de orice test. Verifică ambele teme în Playwright la 390 × 844 și 1440 × 900, inclusiv variantele statice, accesul la teste, derularea, tastatura, stabilitatea și reîncărcarea offline. Inspectează capturile și aplică evaluarea Impeccable după fiecare etapă. Țintele Lighthouse mobil sunt minimum 85 pentru performanță și 95 pentru accesibilitate.

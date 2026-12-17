@@ -103,6 +103,19 @@ function CoinFace({ mark, colors, mobile, reverse = false }) {
   );
 }
 
+export function TalentCoin({ colors, mobile }) {
+  return (
+    <>
+      <mesh rotation-x={Math.PI / 2}>
+        <latheGeometry args={[profile, mobile ? 48 : 88]} />
+        <meshStandardMaterial color={colors.body} metalness={mobile ? .3 : .73} roughness={mobile ? .43 : .37} />
+      </mesh>
+      <CoinFace mark={book} colors={colors} mobile={mobile} />
+      <CoinFace mark={[star]} colors={colors} mobile={mobile} reverse />
+    </>
+  );
+}
+
 function JourneyCoin({ art, colors, mobile, onReady, onSlow, portrait }) {
   const model = useRef(null);
   const dust = useRef(null);
@@ -175,12 +188,7 @@ function JourneyCoin({ art, colors, mobile, onReady, onSlow, portrait }) {
         : <directionalLight position={[-3, 3, 4]} color={colors.light} intensity={2.1} />}
       <directionalLight position={[4, -2, 2]} color={colors.fill} intensity={1.3} />
       <group ref={model} rotation={[-.17, -.49, -.21]}>
-        <mesh rotation-x={Math.PI / 2}>
-          <latheGeometry args={[profile, mobile ? 48 : 88]} />
-          <meshStandardMaterial color={colors.body} metalness={mobile ? .3 : .73} roughness={mobile ? .43 : .37} />
-        </mesh>
-        <CoinFace mark={book} colors={colors} mobile={mobile} />
-        <CoinFace mark={[star]} colors={colors} mobile={mobile} reverse />
+        <TalentCoin colors={colors} mobile={mobile} />
       </group>
       {!portrait && <points ref={dust}>
         <bufferGeometry>

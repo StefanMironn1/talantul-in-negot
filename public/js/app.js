@@ -265,7 +265,8 @@ const DISCL = `${DISCLOSURE} Pentru regulament, bibliografie și informații ofi
 const foot = () => `<footer class="foot site-footer"><div class="site-footer-brand">${wordmark()}<div>© ${C.year} <b>${esc(C.author)}</b></div></div><div class="site-footer-copy"><p>${DISCLOSURE}</p><p>Biblia Cornilescu revizuită (VDC) · versiunea ${esc(C.version)}</p><div class="site-footer-links"><a href="#despre">Despre concurs</a><a href="${OFFICIAL}" target="_blank" rel="noopener">Site-ul oficial</a></div></div></footer>`;
 
 /* ---------- Navigare ---------- */
-let CUR = location.hash || "#acasa";
+const firstStory = !EMBED && !location.hash && !LS.get("tin_story_seen", false) && !LS.get("tin_cur", null);
+let CUR = location.hash || (firstStory ? "#poveste" : "#acasa");
 function go(h, replace) {
   CUR = h;
   if (!EMBED) { try { if (location.hash !== h) history[replace ? "replaceState" : "pushState"](null, "", h); } catch (e) {} }
@@ -339,6 +340,21 @@ function resumeStudy(cur) {
   return `<a class="journey-resume" href="#${verse ? "v" : "t"}-${c.id}-${number}">${I.play}<span><b>Continuă ${verse ? "antrenamentul" : "testul"}</b><small>${esc(c.short)} · ${esc(title)}</small></span>${I.next}</a>`;
 }
 
+function pageStory() {
+  document.body.classList.add("story-view");
+  LS.set("tin_story_seen", true);
+  const category = prefCat();
+  const destination = category ? `#c-${category}` : "#teste";
+  content.innerHTML = `<div class="tale" data-story>
+    <header class="tale-bar">
+      <a href="#acasa" class="tale-brand" aria-label="Talantul în Negoț · Acasă">${markImg("mark")}<span>Talantul în Negoț</span></a>
+      <div class="tale-tools"></div>
+      <a class="tale-skip" href="${destination}">Sari peste poveste ${I.next}</a>
+    </header>
+    <div class="tale-body"><h1>Cartea talanților</h1></div>
+  </div>`;
+}
+
 function pageHome() {
   document.body.classList.add("home-view");
   renderNav("home"); topbar({});
@@ -358,6 +374,7 @@ function pageHome() {
       <div class="journey-intro"><h1 id="journey-title">Talantul <em>în Negoț</em></h1>
         <p class="journey-lead"><b>Concursul Biblic 2027</b><br>Pregătește-te cu ${TOTAL} de teste, ghid pe capitole și exerciții de memorare.</p>
         <div class="journey-actions"><a class="btn primary lg" href="${destination}">Începe un test ${I.next}</a><a class="journey-hero-link" href="#memorare">Exersează memorarea</a></div>
+        <a href="#poveste" class="tale-replay">${I.book} Revezi povestea</a>
         ${resumed}
       </div>
       <div class="journey-art" aria-hidden="true"><div class="journey-coin-fallback"></div><div class="journey-canvas" data-journey-scene></div></div>
@@ -2667,7 +2684,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* ---------- Router ---------- */
 function route() {
   const h = CUR || "#acasa";
-  document.body.classList.remove("home-view");
+  document.body.classList.remove("home-view", "story-view");
   clearInterval(S.timer);
   while (openSheets.length) openSheets.at(-1).close(false);
   vStop();
@@ -2701,6 +2718,7 @@ function route() {
   else if (h === "#ghid-harta") pageGhidMap();
   else if (h === "#ghid-familii") pageGhidFam();
   else if ((m = h.match(/^#ghid-(\w+)-(\d+)$/))) pageGhidCh(m[1], +m[2]);
+  else if (h === "#poveste") pageStory();
   else if (h === "#teste") pageLibrary();
   else if (h === "#despre") pageAbout();
   else pageHome();

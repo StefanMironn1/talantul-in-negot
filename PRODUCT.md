@@ -31,6 +31,6 @@ Participantul își alege categoria, începe sau reia un test, verifică ce a î
 ## Identitate, conținut și accesibilitate
 
 - Denumirea este Talantul în Negoț 2027. Se păstrează sigla Bisericii Agape Atena, copyrightul „Ștefan Miron” și mențiunea că platforma nu este afiliată site-ului oficial al concursului.
-- Citatele afișate sunt versete biblice în traducerea Cornilescu, VDC, cu referință. Tonul este solemn și cald. Feedbackul după un răspuns greșit trebuie să îndrume participantul spre învățare.
+- Citatele afișate sunt versete biblice în traducerea Cornilescu, VDC, cu referință. Tonul este cald și jucăuș, dar respectuos. Feedbackul după un răspuns greșit trebuie să îndrume participantul spre învățare.
 - Interacțiunile principale funcționează pe telefoane obișnuite și cu tastatura. Secțiunile de studiu rămân lizibile în lumină puternică. Efectele respectă preferința de mișcare redusă.
 - Ținte Lighthouse pe mobil: performanță de cel puțin 85 și accesibilitate de cel puțin 95. Zonele de apăsare au minimum 44 × 44 px.

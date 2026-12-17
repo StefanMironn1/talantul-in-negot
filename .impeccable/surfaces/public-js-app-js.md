@@ -2,21 +2,23 @@
 version: 1
 slug: "public-js-app-js"
 primary_target: "public/js/app.js"
-related_targets: ["index.html","public/css/system.css"]
+related_targets: ["index.html","src/story/index.js"]
 ---
 
-# Drumul talantului
+# Cartea talanților
+
+Mod Experience. Prima vizită pe telefon și reluare din Acasă. Intrare separată de bibliotecă, de linkurile partajate și de punctaj. În etapa întâi se deschid coperta și Plecarea.
 
 ## Direction contract
 
-**THESIS:** Un singur fir auriu aduce copilul de la povestea monedei la întrebări, apoi la rezultatul sigilat pe ecran.
+**THESIS** Cartea este primul gest al pildei. Copilul deschide coperta, vede cum se ridică oamenii din file și poate afla singur câți talanți a primit fiecare.
 
-**OWN-WORLD:** Crem și navy în lumină, navy și acțiuni burgundy noaptea. Aurul arată drumul. Fiecare categorie are propria gravură.
+**OWN-WORLD** Pânză indigo, spice de grâu, rodii și ramuri de măslin decupate în jurul titlului. Muchii de hârtie, umbre de contact și straturi care se pliază din cotor. Cer de zi sau stele de hârtie.
 
-**STORY:** Accesul direct la test apare imediat. Pentru cine explorează, firul explică pe rând concursul, pregătirea și alegerea testului. Versetul are ecranul său de lectură.
+**STORY** Deschizi cartea, urmărești plecarea și atingi pe rând pungile. Un adult poate sări direct la teste. Revenirea oferă opțiunea de reluare.
 
-**FIRST VIEWPORT:** Pe mobil, titlul, acțiunea și moneda singulară. Pe desktop, textul și moneda împart scena. Testul schimbă ritmul într-o pagină de carte.
+**FIRST VIEWPORT** Coperta mare ocupă centrul ecranului. Titlul HTML stă pe pânză. Deschiderea e la îndemână sub carte. Sus rămân sunetul, tema și comanda de sărire. Prima pagină păstrează cele patru personaje și cele trei pungi la vedere.
 
-**FORM:** `seed: none (pinned)` — „Aleg direcția 2, Drumul talantului” și „firul auriu = SVG animat la scroll”.
+**FORM** `seed: none (pinned)` — „Cartea talanților”, „o carte pop-up 3D din hârtie. O deschizi, derulezi și din fiecare pagină se ridică o scenă din pilda talanților”.
 
-**FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
+**FINISH** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
