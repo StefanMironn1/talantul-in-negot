@@ -3,6 +3,20 @@ import '../story/index.js';
 const content = document.querySelector('#content');
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 
+let jarTarget, jarLife;
+function syncJar() {
+  const target = content.querySelector('[data-jar]');
+  if (target === jarTarget) return;
+  jarLife?.abort();
+  jarTarget = target;
+  if (!target || !motion.matches || navigator.connection?.saveData || !window.WebGL2RenderingContext) return;
+  jarLife = new AbortController();
+  const { signal } = jarLife;
+  import('../story/jar.js').then(({ mountJar }) => {
+    if (!signal.aborted && target.isConnected) mountJar(target, signal);
+  }).catch(() => { if (!signal.aborted) jarLife.abort(); });
+}
+
 let currentHero;
 let currentEffects;
 
@@ -61,6 +75,8 @@ function lazyCoin(artwork, signal) {
 }
 
 function syncJourney(force = false) {
+  if (force) jarTarget = undefined;
+  syncJar();
   const hero = content.querySelector('.journey-hero');
   if (!force && hero === currentHero) return;
   currentHero = hero;

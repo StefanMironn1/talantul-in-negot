@@ -3,6 +3,7 @@
 "use strict";
 const {CATS, CAT, SECTIONS, ENC, rngFor, SEGS, testsFor, makeSession, makeVerseSession, VERSE_MODES, scoreAll, answered, countItems, shuffle} = window.TIN;
 const C = window.CONFIG;
+const talents = window.TIN_TALENTS, village = window.TIN_VILLAGE;
 const TOTAL = CATS.reduce((a, c) => a + c.tests, 0);
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -197,6 +198,7 @@ function openMenu() {
     ${it("#plan", I.check, "Plan de citire", "Capitolele de azi și seria de zile")}
     ${it("#duel", I.star, "Duel cu un prieten", "10 întrebări, trimise pe WhatsApp")}
     ${it("#grupa", I.home, "Cine s-a pregătit", "Toți participanții din biserică")}
+    ${it("#sat", I.home, "Satul meu", "Construiește case cu talanții tăi")}
     ${it("#insigne", I.trophy, "Insignele tale", "Ce ai câștigat și ce mai urmează")}
     <div class="eyebrow" style="margin-top:16px">Jocuri</div>
     ${it("#cine", I.quote, "Cine a zis?", "Ghicește cine a rostit citatul")}
@@ -397,7 +399,7 @@ function pageHome() {
   const h = hist(), pc = prefCat(), vd = verseOfDay();
   const book = storyBook.fromHistory(h);
   const completed = book.completed;
-  const treasury = coinBalance();
+  const treasury = talents.wallet().balance;
   const resumed = resumeStudy(LS.get("tin_cur", null));
   const destination = pc ? `#c-${pc}` : "#teste";
   const newsKey = "tin_news_set2";
@@ -412,6 +414,7 @@ function pageHome() {
           <a class="tale-cta" href="${destination}">${resumed ? "Alege alt test" : "Începe un test"} ${I.next}</a>
           <a class="welcome-link" href="${pc ? "#teste" : "#memorare"}">${pc ? "Schimbă categoria" : "Memorare"}</a>
         </div>
+        ${village.shortcut()}
       </div>
       <a class="welcome-art" href="#poveste-${book.unlocked}" aria-label="Deschide fila ${book.latest.title}">
         ${["sky", "stars", "hills", "servant-1", "servant-2", "servant-3", "master", "sprig-left", "sprig-right"].map(file =>
@@ -429,7 +432,7 @@ function pageHome() {
         <a href="#memorare">${I.quote}<span>Exersează memorarea</span>${I.next}</a>
         <a href="#plan">${I.book}<span>Plan de citire</span>${I.next}</a>
         <button id="recGo" type="button">${I.redo}<span>Recapitularea greșelilor</span>${I.next}</button>
-        <a href="#insigne">${coinIcon()}<span>Insigne și monede${treasury ? ` · ${treasury}` : ""}</span>${I.next}</a>
+        <a href="#insigne">${coinIcon()}<span>Insigne și talanți${treasury ? ` · ${treasury}` : ""}</span>${I.next}</a>
         <a href="#clasament">${I.trophy}<span>Clasament</span>${I.next}</a>
       </div>
       ${LS.get(newsKey, false) ? "" : `<div class="journey-news"><span>Setul 2 este disponibil în bibliotecă, cu testele 21–35.</span><a id="homeNewsGo" href="${destination}">Vezi testele</a><button type="button" class="ib" id="homeNewsClose" aria-label="Închide anunțul">${I.x}</button></div>`}
@@ -443,6 +446,19 @@ function pageHome() {
   $("#homeNewsGo")?.addEventListener("click", () => {
     LS.set(newsKey, true);
     if (pc) requestAnimationFrame(() => $("#set2")?.scrollIntoView({block: "start"}));
+  });
+}
+
+let villageLife;
+function pageVillage() {
+  document.body.classList.add("home-view", "village-view");
+  renderNav("home");
+  topbar({back: "#acasa", title: "Acasă"});
+  content.innerHTML = '<div class="page village-page"><div id="village-root"></div>' + foot() + '</div>';
+  villageLife = new AbortController();
+  village.mount($("#village-root"), {
+    categories: CATS, tests: prefCat() ? "#c-" + prefCat() : "#teste",
+    resume: resumeStudy(LS.get("tin_cur", null)), signal: villageLife.signal,
   });
 }
 
@@ -879,7 +895,7 @@ function drawQ({focus, burst = false, closeIndex = false} = {}) {
       ${good ? "" : `<div>Răspunsul corect: <b style="display:inline">${esc(correctText(it))}</b></div>`}
       ${it.sec === "tf" && !it.q.ans && it.q.fix ? `<div class="s">${esc(it.q.fix)}</div>` : ""}
       ${it.kind ? `<div class="s">${esc(it.q.full)}</div>` : ""}
-      <div class="ref" style="margin-top:6px">${I.book}${esc(it.q.ref)}</div></div></div>`;
+      <div class="ref" style="margin-top:6px">${I.book}${esc(it.q.ref)}</div>${village.deposit(talents.units(it, res), burst)}</div></div>`;
   }
   const isLast = S.idx === items.length - 1;
   const sec = V ? null : SECTIONS.find(s => s.k === it.sec);
@@ -926,7 +942,6 @@ function drawQ({focus, burst = false, closeIndex = false} = {}) {
   const focusTarget = focus && $(focus);
   focusTarget?.focus({preventScroll: true});
   if (focus === "#trial-feedback") focusTarget?.scrollIntoView({block: "nearest", behavior: "instant"});
-  if (burst) trialBurst(focusTarget?.querySelector(".ico"));
   const qc = $("#qc"), set = (v, selector) => { if (checked) return; S.ans[S.idx] = v; persist(); drawQ({focus: selector}); };
   if (it.sec === "tf") $$(".ans", qc).forEach(b => b.onclick = () => set(b.dataset.v === "1", `.ans[data-v="${b.dataset.v}"]`));
   if (it.sec === "mc") $$(".ans", qc).forEach(b => b.onclick = () => set(+b.dataset.v, `.ans[data-v="${b.dataset.v}"]`));
@@ -947,10 +962,11 @@ function drawQ({focus, burst = false, closeIndex = false} = {}) {
   $("#prev").onclick = () => move(-1);
   $("#next") && ($("#next").onclick = () => move(1));
   $("#chk") && ($("#chk").onclick = () => {
-    const revealed = scoreAll([it], [a]).res[0];
+    if (!S.practice || S.chk[S.idx]) return;
     S.chk[S.idx] = true;
     persist();
-    drawQ({focus: "#trial-feedback", burst: revealed.pts === revealed.max});
+    const added = talents.credit(S.attempt, checkedTalents());
+    drawQ({focus: "#trial-feedback", burst: added > 0});
   });
   $("#fin") && ($("#fin").onclick = askFinish);
   $("#fin2") && ($("#fin2").onclick = askFinish);
@@ -977,7 +993,8 @@ function finish() {
   const {T, items} = S.session, V = S.session.verse, sc = scoreAll(items, S.ans);
   const secs = Math.min(3600, Math.round((Date.now() - S.start) / 1000)), d = new Date().toISOString().slice(0, 10);
   S.last = {cat: T.cat, n: V ? +String(T.n).slice(1) : T.n, verse: V, practice: S.practice, items, ans: S.ans.slice(), sc, secs, name: S.name, d, id: Date.now()};
-  S.last.reward = awardCoins(S.attempt, correctCount(S.last));
+  S.last.reward = correctCount(S.last);
+  S.last.deposited = talents.credit(S.attempt, S.last.reward);
   LS.set("tin_last", {cat: S.last.cat, n: S.last.n, verse: V, practice: S.practice, ans: S.last.ans, secs, name: S.name, d, id: S.last.id, reward: S.last.reward});
   if (!V) items.forEach((it, i) => { if (["tf", "mc", "ms"].includes(it.sec) && it.q.id) wrongMark(it.q.id, sc.res[i].pts === sc.res[i].max); });
   S.last.grp = myGrp();
@@ -1002,28 +1019,17 @@ const encodePayload = o => [...new TextEncoder().encode([o.c, o.t, o.s, o.m, o.d
 function decodePayload(p) { try { const a = new TextDecoder().decode(new Uint8Array(p.match(/../g).map(h => parseInt(h, 16)))).split("|");
   return {c: a[0], t: +a[1], s: +a[2], m: +a[3], d: a[4], p: a[5].split(".").map(Number), n: a.slice(6).join("|")}; } catch (e) { return null; } }
 const shareUrl = L => `${location.origin}/r/${encodePayload({c: L.cat, t: L.n, s: L.sc.total, n: L.name || "", m: L.secs, d: L.d, p: SECTIONS.map(s => L.sc.per[s.k])})}`;
-const correctCount = L => L.items.reduce((a, it, i) => { const r = L.sc.res[i]; return a + (it.sec === "mt" ? r.pts / 2 : r.pts === r.max ? 1 : 0); }, 0);
+const correctCount = L => L.items.reduce((sum, item, i) => sum + talents.units(item, L.sc.res[i]), 0);
 
-const COIN_PREFIX = "tin_reward_";
-function awardCoins(attempt, coins) {
-  const key = COIN_PREFIX + attempt;
-  const previous = LS.get(key, null);
-  if (Number.isSafeInteger(previous) && previous >= 0) return previous;
-  LS.set(key, coins);
-  return coins;
+// Only checked practice answers have been revealed. An unchecked answer
+// can still change, so it only contributes when the test is finished.
+function checkedTalents() {
+  return S.session.items.reduce((sum, item, i) => {
+    if (!S.chk[i]) return sum;
+    return sum + talents.units(item, scoreAll([item], [S.ans[i]]).res[0]);
+  }, 0);
 }
-function coinBalance() {
-  try {
-    let total = 0;
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key?.startsWith(COIN_PREFIX)) continue;
-      const count = LS.get(key, 0);
-      if (Number.isSafeInteger(count) && count > 0) total += count;
-    }
-    return total;
-  } catch (e) { return 0; }
-}
+
 const coinIcon = () => sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5.6"/><path d="M12 9v6M9 12h6"/>', 1.5);
 function resultSeal(score) {
   return `<div class="journey-result-seal" role="img" aria-label="${score} din 100 de puncte">
@@ -1053,19 +1059,19 @@ function pageResult() {
   S.resultFresh = false;
   const badges = checkBadges(false);
   const award = Number.isSafeInteger(L.reward) ? L.reward : null;
-  const balance = coinBalance();
   content.innerHTML = `<div class="page journey-result">
     <section class="res-hero journey-result-hero">
       ${resultSeal(score)}
       <div class="journey-result-summary">
         <h1>${m1}</h1><p class="journey-result-meta">${esc(c.name)} · ${esc(tName)}${L.practice && !V ? " · antrenament" : ""}</p><p>${m2}</p>
         <dl class="journey-result-facts"><div><dt>Itemi corecți</dt><dd>${corr} / ${nItems}</dd></div><div><dt>Timp</dt><dd>${fmt(L.secs)}</dd></div>
-          ${award === null ? "" : `<div class="journey-result-award"><dt>${coinIcon()}Monede câștigate</dt><dd><span class="visually-hidden">${award}</span><b id="coin-count" aria-hidden="true">${fresh ? 0 : award}</b></dd></div>`}</dl>
+          ${award === null ? "" : `<div class="journey-result-award"><dt>${coinIcon()}Talanți câștigați</dt><dd><span class="visually-hidden">${award}</span><b id="coin-count" aria-hidden="true">${fresh ? 0 : award}</b></dd></div>`}</dl>
         <div class="acts"><button class="btn primary lg" id="revBtn">Revizuiește răspunsurile</button>${nextN ? `<button class="btn lg" id="nxBtn">Începe testul ${nextN}${I.next}</button>` : `<a class="btn lg" href="#c-${L.cat}${V ? "-versete" : ""}">${V ? "Înapoi la versete" : "Înapoi la categorie"}${I.next}</a>`}</div>
       </div>
     </section>
     ${V ? "" : resultStory(fresh && L.newChapter)}
-    <a class="journey-collection-link" href="#insigne"><span>${coinIcon()}<span><b>${balance} ${balance === 1 ? 'monedă' : 'monede'} în colecție</b><small>${badges.length ? esc(badges.map(b => b.n).join(" · ")) : "Monede și insigne salvate pe acest dispozitiv"}</small></span></span>${I.next}</a>
+    ${village.result(award, fresh && L.deposited > 0)}
+    <a class="journey-collection-link" href="#insigne"><span>${coinIcon()}<span><b>Insignele tale</b><small>${badges.length ? esc(badges.map(b => b.n).join(" · ")) : "Vezi colecția de insigne"}</small></span></span>${I.next}</a>
     <div class="grid g2 journey-result-details">
       <section class="chart journey-score-chart"><h2>Punctaj pe secțiuni</h2>${rows.map(r => `<div class="bar"><div class="n">${r.n}<small>${r.s}</small></div><div class="tr"><i data-w="${r.p / r.m * 100}" style="width:${r.p / r.m * 100}%"></i></div><div class="pt">${r.p}/${r.m}</div></div>`).join("")}</section>
       <div class="grid" style="gap:16px">
@@ -1082,7 +1088,6 @@ function pageResult() {
     ${foot()}</div>`;
   if (fresh && award !== null) {
     animateNum($("#coin-count"), award);
-    if (award > 0) trialBurst($(".journey-result-award dd"), Math.min(12, Math.max(5, award)));
   }
   const drawRev = () => { const list = S.reviewFilter === "wrong" ? wrong : all;
     $("#rev").innerHTML = list.length ? list.map(x => reviewItem(x.it, L.ans[x.i], x.r)).join("") : `<div class="empty">Ai răspuns corect la toți itemii!</div>`;
@@ -1482,6 +1487,8 @@ function memoFinish() {
   clearInterval(S.timer);
   const sc = memoScore(M.items, M.ans), secs = Math.min(7200, Math.round((Date.now() - M.start) / 1000));
   M.last = {ch: M.ch, lvl: M.lvl, seed: M.seed, ans: M.ans.slice(), sc, secs, name: S.name, id: Date.now()};
+  M.last.reward = sc.ok;
+  talents.credit("memo_" + M.ch + "_" + M.lvl + "_" + M.seed + "_" + M.start, sc.ok);
   LS.set("tin_mlast", M.last);
   const h = mhist(), key = mapi(M.ch, M.lvl), o = h[key] || {best: 0, tries: 0}; o.best = Math.max(o.best, sc.score); o.tries++; o.last = sc.score; h[key] = o; LS.set("tin_mhist", h); markDay();
   M.items.forEach((it, i) => mastSet(it.ch, it.v, it.blanks.every((b, j) => (M.ans[i] || [])[j] === b.ans)));
@@ -1507,6 +1514,7 @@ function pageMemoResult() {
         <div class="facts"><div><b>${L.sc.ok} / ${L.sc.tot}</b>cuvinte corecte</div><div><b>${bad.length ? items.length - bad.length : items.length} / ${items.length}</b>versete perfecte</div><div><b>${fmt(L.secs)}</b>timp</div></div>
         <div class="acts"><button class="btn white lg" id="rdBtn">${I.redo}Încearcă din nou</button>${L.lvl < 3 ? `<button class="btn light lg" id="upBtn">Nivelul ${MLV[L.lvl + 1].name}${I.next}</button>` : L.ch < 5 ? `<button class="btn light lg" id="upBtn">Apocalipsa ${L.ch + 1}${I.next}</button>` : ""}</div></div>
     </section>
+    ${village.result(L.reward, false)}
     <div class="grid g2" style="margin-top:16px;align-items:start">
       <div class="card" id="rank"></div>
       <div class="card pad"><h3>Distribuie</h3><p class="muted" style="font-size:14px;margin:4px 0 16px">Provoacă-ți prietenii să memoreze și ei Apocalipsa.</p>
@@ -1888,6 +1896,7 @@ function cvFinish() {
     return {v, ok: !miss && !hint && !err, miss, err, hint}; });
   res.forEach(r => mastSet(CV.ch, r.v, r.ok)); markDay();
   const ok = res.filter(r => r.ok).length, secs = Math.round((Date.now() - CV.start) / 1000);
+  talents.credit("voice_" + CV.ch + "_" + CV.start, ok);
   CV.res = {res, ok, secs}; if (ok === res.length) confetti();
   drawVoice();
 }
@@ -1903,6 +1912,7 @@ function drawVoice() {
     const {res, ok, secs} = CV.res;
     $("#tw").innerHTML = `<div class="card qcard fade" style="text-align:center"><div class="eyebrow">Recitare · Apocalipsa ${ch}</div><h1 style="margin:10px 0 4px">${ok === res.length ? "Capitol spus fără greșeală!" : `${ok} din ${res.length} versete spuse exact`}</h1>
       <p class="muted" style="margin:0;font-size:16px">La concurs ar fi <b>${ok * 4} p din ${res.length * 4}</b> (4 p pe verset spus exact) · timp ${fmt(secs)}</p>
+      ${village.result(ok, false)}
       <div class="cv-sum">${res.map(r => `<span class="mv ${r.ok ? "l5" : "bad"}" title="${r.ok ? "exact" : [r.miss ? r.miss + " sărite" : "", r.err ? r.err + " greșite" : "", r.hint ? r.hint + " indicii" : ""].filter(Boolean).join(", ")}">${r.v}</span>`).join("")}</div>
       <div class="cvtext done" id="cvText"></div>
       <div class="acts" style="justify-content:center;margin-top:20px"><a class="btn lg" href="#memorare">Înapoi la memorare</a><button class="btn lg primary" id="cvAgain">${I.redo}Încă o dată</button></div></div>`;
@@ -2172,7 +2182,7 @@ function fromBank(q, R) {
   return q.type === "mc" ? {id: q.id, type: "mc", text: q.text, opts, cor: [order.indexOf(0)], ref: q.ref}
     : {id: q.id, type: "ms", text: q.text, opts, cor: q.cor.map(c => order.indexOf(c)).sort(), ref: q.ref};
 }
-function runQuiz(o) { Object.assign(QZ, {idx: 0, res: [], st: {}, start: Date.now()}, o); go("#qz"); }
+function runQuiz(o) { Object.assign(QZ, {attempt: newAttempt(), idx: 0, res: [], st: {}, start: Date.now()}, o); go("#qz"); }
 const BOOK_SRC = b => (b === "1sam" || b === "2sam") ? "sam" : b;
 function chapPool(b, ch) {
   const src = BOOK_SRC(b), P = window.TIN.prep(src), name = G.books[b].name;
@@ -2213,9 +2223,9 @@ function drawQuiz() {
   const btn = chk ? `<button class="btn lg primary" id="nx">${QZ.idx === n - 1 ? "Vezi rezultatul" : "Următoarea"}${I.next}</button>` : q.type === "ms" ? `<button class="btn lg primary" id="ck">Verifică</button>` : "";
   $("#tw").innerHTML = `<div class="tbar"><div class="segs"><div class="cur"><i style="width:${QZ.idx / n * 100}%"></i></div></div><span class="cnt">${QZ.idx + 1}/${n}</span>${QZ.kind === "duel" ? `<span class="timer" id="tmr">${I.clock}${fmt(Math.floor((Date.now() - QZ.start) / 1000))}</span>` : ""}</div>
     <div class="secl"><span class="tag ${QZ.kind === "rec" ? "burg" : "navy"}">${QZ.kind === "rec" ? "Recapitulare" : QZ.kind === "duel" ? "Duel" : QZ.kind === "cine" ? "Cine a zis?" : "Verifică-te"}</span><span class="tag">${QZ.kind === "cine" ? "Alege cine a spus" : q.type === "tf" ? "Adevărat sau fals" : q.type === "mc" ? "Alegere unică" : "Alegere multiplă"}</span></div>
-    <div class="card qcard ${QZ.kind === "cine" ? "cine" : ""} ${st.drawn ? "" : "fade"}" id="qc">${body}${exp}</div><div class="navbtns"><span class="sp"></span>${btn}</div>`;
+    <div class="card qcard ${QZ.kind === "cine" ? "cine" : ""} ${st.drawn ? "" : "fade"}" id="qc">${body}${exp}${chk && ok ? village.deposit(1, true) : ""}</div><div class="navbtns"><span class="sp"></span>${btn}</div>`;
   st.drawn = true;
-  const check = () => { st.chk = true; const s = st.sel || [], good = s.length === q.cor.length && s.every(x => q.cor.includes(x)); QZ.res[QZ.idx] = good; if (QZ.kind !== "duel") wrongMark(q.id, good); drawQuiz(); };
+  const check = () => { st.chk = true; const s = st.sel || [], good = s.length === q.cor.length && s.every(x => q.cor.includes(x)); QZ.res[QZ.idx] = good; talents.credit(QZ.attempt, QZ.res.filter(Boolean).length); if (QZ.kind !== "duel") wrongMark(q.id, good); drawQuiz(); };
   if (!chk) $$("#qc .ans").forEach(b => b.onclick = () => { const i = +b.dataset.i;
     if (q.type === "ms") { const s = (st.sel || []).slice(), j = s.indexOf(i); j >= 0 ? s.splice(j, 1) : s.push(i); st.sel = s; drawQuiz(); }
     else { st.sel = [i]; check(); } });
@@ -2236,6 +2246,7 @@ function quizEnd() {
   $("#tw").innerHTML = `<div class="card qcard fade" style="text-align:center"><div class="eyebrow">${esc(QZ.title)}</div><h1 style="margin:10px 0 4px">${m1}</h1>
       <p class="muted" style="font-size:16px;margin:0">${ok} din ${n} răspunsuri corecte. ${esc(m2)}</p>
       <div class="acts" style="justify-content:center;margin-top:24px"><a class="btn lg" href="${QZ.back}">Înapoi</a><button class="btn lg primary" id="again">${I.redo}Alte întrebări</button></div></div>
+    ${village.result(ok, false)}
     ${wrong.length ? `<div class="sec-h"><div><h2>De reținut</h2><p>Întrebările greșite intră la „Recapitularea greșelilor”, pe pagina principală.</p></div></div>
       <div class="card">${wrong.map(q => `<div class="rv"><div class="t" style="font-weight:600">${esc(q.text)}</div><div style="margin-top:6px;color:var(--ok);font-weight:600">${esc(q.cor.length ? q.cor.map(i => q.opts[i]).join(", ") : "niciunul")}</div><div class="ref" style="margin-top:6px">${I.book}${esc(q.ref)}</div></div>`).join("")}</div>` : ""}`;
   if (pct >= 90) confetti();
@@ -2279,6 +2290,7 @@ function duelEnd(ok, secs) {
     verdict = tie ? "Egalitate perfectă!" : win ? `Ai câștigat duelul cu ${esc(r.n)}!` : `${esc(r.n)} a câștigat de data aceasta`; if (win) confetti(); }
   $("#tw").innerHTML = `<div class="card qcard fade" style="text-align:center"><div class="eyebrow">Duel · ${esc(CAT[D.cat].name)}</div>
     <h1 style="margin:10px 0 6px">${r ? verdict : `${ok} din 10!`}</h1>
+    ${village.result(ok, false)}
     ${r ? `<div class="duel-vs"><div><b>${esc(me)}</b><span>${ok}/10</span><small>${fmt(secs)}</small></div><i>vs</i><div><b>${esc(r.n)}</b><span>${r.p}/10</span><small>${fmt(r.t)}</small></div></div>`
       : `<p class="muted" style="font-size:16px;margin:0">Timp: ${fmt(secs)}. Acum trimite provocarea cuiva!</p>`}
     <div class="duel-share"><button class="btn primary lg" id="dwa">${I.msg}${r ? "Trimite răspunsul pe WhatsApp" : "Trimite pe WhatsApp"}</button><button class="btn lg" id="dcp">${I.link}Copiază linkul</button></div>
@@ -2488,9 +2500,10 @@ function pageBadges() {
   const got = LS.get("tin_badges", {}), stats = badgeStats(), current = streak().n;
   const count = BADGES.filter(b => got[b.k]).length;
   content.innerHTML = `<div class="page journey-collection">
-    <header class="journey-collection-intro"><h1>Colecția ta</h1><p class="lead">Monedele și insignele se păstrează pe acest dispozitiv. Câștigi o monedă pentru fiecare item corect dintr-un test terminat.</p></header>
+    <header class="journey-collection-intro"><h1>Colecția ta</h1><p class="lead">Câștigi un talant pentru fiecare răspuns corect. Folosește talanții în satul tău. Progresul rămâne în acest browser.</p></header>
+    ${village.shortcut()}
     <dl class="journey-collection-stats">
-      <div><dt>${coinIcon()}Monede</dt><dd>${coinBalance()}</dd></div>
+      <div><dt>${coinIcon()}Talanți disponibili</dt><dd>${talents.wallet().balance}</dd></div>
       <div><dt>${glyph("flame")}Zile la rând</dt><dd>${current}</dd></div>
       <div><dt>${I.star}Insigne</dt><dd>${count}<small> / ${BADGES.length}</small></dd></div>
     </dl>
@@ -2564,7 +2577,7 @@ function qotdCard() {
   return `<div class="card qotd" id="qotd"><div class="qotd-h"><span class="qd-ic">${glyph("star")}</span><div><div class="eyebrow">Întrebarea zilei</div><small class="muted">${new Date().toLocaleDateString("ro-RO", {day: "numeric", month: "long"})} · aceeași pentru toți</small></div></div>
     <div class="qotd-q">${esc(q.text)}</div>
     <div class="qotd-o">${q.opts.map((o, i) => { const c = done ? (q.cor.includes(i) ? "right" : done.a === i ? "wrong" : "") : ""; return `<button class="${c}" data-i="${i}" ${done ? "disabled" : ""}><b>${q.type === "tf" ? o[0] : L[i]}</b>${esc(o)}</button>`; }).join("")}</div>
-    <div class="qotd-f" id="qotdF">${done ? `${done.ok ? "Corect!" : "Mai încearcă mâine."} <span class="muted">${esc(q.ref)}</span>` : `<span class="muted">Un singur răspuns pe zi. Mâine vine alta.</span>`}</div></div>`;
+    <div class="qotd-f" id="qotdF">${done ? `${done.ok ? "Corect! +1 talant" : "Mai încearcă mâine."} <span class="muted">${esc(q.ref)}</span>` : `<span class="muted">Un singur răspuns pe zi. Mâine vine alta.</span>`}</div></div>`;
 }
 function bindQotd() {
   const box = $("#qotd"); if (!box) return; const q = qotdQ(), d = dayKey();
@@ -2572,6 +2585,7 @@ function bindQotd() {
   if (LS.get("tin_qotd", {})[d]) { API.rpc("get_qotd", {p_day: d, p_grp: myGrp() || null}).then(stats).catch(() => {}); return; }
   $$(".qotd-o button", box).forEach(b => b.onclick = () => {
     const i = +b.dataset.i, ok = q.cor.includes(i), all = LS.get("tin_qotd", {}); all[d] = {a: i, ok}; LS.set("tin_qotd", all); markDay();
+    if (ok) talents.credit("daily_" + d, 1);
     box.outerHTML = qotdCard(); if (ok) confetti(); setTimeout(checkBadges, 800);
     if (S.name) API.rpc("submit_qotd", {p_name: S.name, p_grp: myGrp() || null, p_day: d, p_ok: ok}).then(stats).catch(() => {});
     else { const f = $("#qotdF"); f && f.insertAdjacentHTML("beforeend", `<div class="qotd-s"><a href="#profil">Scrie-ți numele</a> ca să intri în statistica zilei.</div>`); }
@@ -2725,7 +2739,9 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* ---------- Router ---------- */
 function route() {
   const h = CUR || "#acasa";
-  document.body.classList.remove("home-view", "story-view");
+  villageLife?.abort();
+  villageLife = null;
+  document.body.classList.remove("home-view", "story-view", "village-view");
   clearInterval(S.timer);
   while (openSheets.length) openSheets.at(-1).close(false);
   vStop();
@@ -2753,6 +2769,7 @@ function route() {
   else if (h === "#prezentare") pagePresent();
   else if (h === "#prezentare-joc") pagePresentRun();
   else if (h === "#diploma") pageDiploma();
+  else if (h === "#sat") pageVillage();
   else if (h === "#insigne") pageBadges();
   else if (h === "#grupa") pageGroup();
   else if ((m = h.match(/^#tipar-(\w+)-(\d+)$/))) pagePrint(m[1], +m[2]);
