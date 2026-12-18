@@ -340,12 +340,48 @@ function resumeStudy(cur) {
   return `<a class="journey-resume" href="#${verse ? "v" : "t"}-${c.id}-${number}">${I.play}<span><b>Continuă ${verse ? "antrenamentul" : "testul"}</b><small>${esc(c.short)} · ${esc(title)}</small></span>${I.next}</a>`;
 }
 
-function pageStory() {
+const storyBook = window.TIN_STORY;
+
+function storyPath(book) {
+  const lock = sv('<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>', 2);
+  return `<section class="storybook-path" aria-labelledby="book-title">
+    <div class="book-summary">
+      <div><h2 id="book-title">Cartea talanților</h2>
+        <span>${book.label}</span></div>
+      <p>${book.hint}</p>
+      <a class="open-chapter" href="#poveste-${book.unlocked}">${I.book} ${book.latest.title} ${I.next}</a>
+    </div>
+    <ol class="chapter-path">${storyBook.chapters.map(({title, at}, i) => {
+      const open = i < book.unlocked;
+      const number = i + 1;
+      const detail = open ? "Deschide" : (at === 1 ? "1 test" : at + " teste");
+      const content = `<span class="chapter-medal">${open ? number : lock}</span><b>${title}</b><small>${detail}</small>`;
+      return open
+        ? `<li><a href="#poveste-${number}">${content}</a></li>`
+        : `<li><span class="chapter-locked"><span class="visually-hidden">Se deschide după ${detail}</span>${content}</span></li>`;
+    }).join("")}</ol>
+    <a class="tale-replay" href="#poveste">${I.redo} Revezi povestea</a>
+  </section>`;
+}
+
+function resultStory(unlockedNow) {
+  const book = storyBook.fromHistory(hist());
+  const title = unlockedNow ? `Ai deschis „${book.latest.title}”!` : `Cartea talanților · ${book.label}`;
+  return `<a class="result-story${unlockedNow ? " is-new" : ""}" href="#poveste-${book.unlocked}">
+    <img alt="" src="/story/cover-small.webp" width="45" height="60">
+    <span><b>${title}</b><small>${book.hint}</small></span>
+    <strong>${unlockedNow ? "Vezi fila" : "Vezi cartea"} ${I.next}</strong>
+  </a>`;
+}
+
+function pageStory(requested = 0) {
+  const book = storyBook.fromHistory(hist());
+  const start = Math.min(requested, book.unlocked);
   document.body.classList.add("story-view");
   LS.set("tin_story_seen", true);
   const category = prefCat();
   const destination = category ? `#c-${category}` : "#teste";
-  content.innerHTML = `<div class="tale" data-story>
+  content.innerHTML = `<div class="tale" data-story data-tests="${book.completed}" data-start="${start}">
     <header class="tale-bar">
       <a href="#acasa" class="tale-brand" aria-label="Talantul în Negoț · Acasă">${markImg("mark")}<span>Talantul în Negoț</span></a>
       <div class="tale-tools"></div>
@@ -359,36 +395,38 @@ function pageHome() {
   document.body.classList.add("home-view");
   renderNav("home"); topbar({});
   const h = hist(), pc = prefCat(), vd = verseOfDay();
-  const completed = Object.keys(h).filter(key => !key.includes(":v")).length;
+  const book = storyBook.fromHistory(h);
+  const completed = book.completed;
   const treasury = coinBalance();
   const resumed = resumeStudy(LS.get("tin_cur", null));
   const destination = pc ? `#c-${pc}` : "#teste";
-  const steps = [
-    [I.book, "Descoperă concursul", "Află ce cărți vei studia, cum sunt alcătuite întrebările și când încep etapele.", "Despre concurs", "#despre"],
-    [I.quote, "Pregătește-te în ritmul tău", "Citește ghidul pe capitole și exersează separat versetele de memorat.", "Deschide ghidul", "#ghid"],
-    [I.check, "Alege primul test", `Găsește testele potrivite pentru tine în cele ${CATS.length} categorii de vârstă.`, "Vezi testele", "#teste"]
-  ];
   const newsKey = "tin_news_set2";
-  content.innerHTML = `<div class="page journey-home paper-home">
-    <section class="journey-hero" aria-labelledby="journey-title">
-      <div class="journey-intro"><h1 id="journey-title">Talantul <em>în Negoț</em></h1>
-        <p class="journey-lead"><b>Concursul Biblic 2027</b><br>Pregătește-te cu ${TOTAL} de teste, ghid pe capitole și exerciții de memorare.</p>
-        <div class="journey-actions"><a class="btn primary lg" href="${destination}">Începe un test ${I.next}</a><a class="journey-hero-link" href="#memorare">Exersează memorarea</a></div>
-        <a href="#poveste" class="tale-replay">${I.book} Revezi povestea</a>
+  content.innerHTML = `<div class="page paper-home">
+    <section class="paper-welcome" aria-labelledby="journey-title">
+      <div class="welcome-copy">
+        <p class="contest-year">Concursul biblic 2027</p>
+        <h1 id="journey-title">Talantul <br>în Negoț</h1>
+        <p class="welcome-invite">${pc ? `${esc(CAT[pc].name)} · ${doneIn(h,CAT[pc])} din ${CAT[pc].tests} de teste` : `${TOTAL} de teste biblice pentru toate vârstele.`}</p>
         ${resumed}
+        <div class="welcome-actions">
+          <a class="tale-cta" href="${destination}">${resumed ? "Alege alt test" : "Începe un test"} ${I.next}</a>
+          <a class="welcome-link" href="${pc ? "#teste" : "#memorare"}">${pc ? "Schimbă categoria" : "Memorare"}</a>
+        </div>
       </div>
-      <a class="paper-home-art" href="#poveste" aria-label="Deschide Cartea talanților"><img alt="" src="/story/hills.webp"><img alt="" src="/story/servant-1.webp"><img alt="" src="/story/servant-2.webp"><img alt="" src="/story/servant-3.webp"><img alt="" src="/story/sprig-left.webp"><img alt="" src="/story/sprig-right.webp"></a>
+      <a class="welcome-art" href="#poveste-${book.unlocked}" aria-label="Deschide fila ${book.latest.title}">
+        ${["sky", "stars", "hills", "servant-1", "servant-2", "servant-3", "master", "sprig-left", "sprig-right"].map(file =>
+          `<img alt="" class="cut-${file}" src="/story/${file}.webp">`).join("")}
+      </a>
     </section>
-    <section class="journey-story" aria-labelledby="journey-story-title">
-      <div class="journey-story-head"><h2 id="journey-story-title">Cum te pregătești</h2><p>De la primul capitol la primul test.</p></div>
-      <ol class="journey-stops" data-journey-stops>${steps.map(([icon, title, copy, label, href]) => `<li><span class="journey-stop-symbol" aria-hidden="true">${icon}</span><div><h3>${title}</h3><p>${copy}</p><a href="${href}">${label}</a></div></li>`).join("")}</ol>
-    </section>
+    ${storyPath(book)}
     <a class="journey-verse-link" href="#versetul-zilei"><span><strong>Versetul zilei</strong><small>${esc(vd.ref)} · Cornilescu, VDC</small></span>${I.next}</a>
     <section class="journey-study" aria-labelledby="journey-study-title">
       <div class="journey-study-title"><h2 id="journey-study-title">Pregătirea ta</h2><a href="#profil" class="journey-study-profile">${I.home} Profilul meu</a></div>
       <dl class="journey-study-progress"><div><dt>Teste finalizate</dt><dd>${completed}<small> din ${TOTAL}</small></dd></div>
-        <div><dt>Antrenamente pe versete</dt><dd>${Object.keys(h).length - completed}</dd></div></dl>
+        <div><dt>Antrenamente pe versete</dt><dd>${Object.keys(h).filter(key => key.includes(":v")).length}</dd></div></dl>
       <div class="journey-study-links">
+        <a href="#ghid">${I.book}<span>Ghid pe capitole</span>${I.next}</a>
+        <a href="#memorare">${I.quote}<span>Exersează memorarea</span>${I.next}</a>
         <a href="#plan">${I.book}<span>Plan de citire</span>${I.next}</a>
         <button id="recGo" type="button">${I.redo}<span>Recapitularea greșelilor</span>${I.next}</button>
         <a href="#insigne">${coinIcon()}<span>Insigne și monede${treasury ? ` · ${treasury}` : ""}</span>${I.next}</a>
@@ -943,7 +981,9 @@ function finish() {
   LS.set("tin_last", {cat: S.last.cat, n: S.last.n, verse: V, practice: S.practice, ans: S.last.ans, secs, name: S.name, d, id: S.last.id, reward: S.last.reward});
   if (!V) items.forEach((it, i) => { if (["tf", "mc", "ms"].includes(it.sec) && it.q.id) wrongMark(it.q.id, sc.res[i].pts === sc.res[i].max); });
   S.last.grp = myGrp();
+  const before = storyBook.fromHistory(hist()).unlocked;
   saveHist(S.session.key, sc.total); LS.del("tin_cur");
+  S.last.newChapter = !V && storyBook.fromHistory(hist()).unlocked > before;
   S.resultFresh = true;
   go("#rezultat");
 }
@@ -1024,6 +1064,7 @@ function pageResult() {
         <div class="acts"><button class="btn primary lg" id="revBtn">Revizuiește răspunsurile</button>${nextN ? `<button class="btn lg" id="nxBtn">Începe testul ${nextN}${I.next}</button>` : `<a class="btn lg" href="#c-${L.cat}${V ? "-versete" : ""}">${V ? "Înapoi la versete" : "Înapoi la categorie"}${I.next}</a>`}</div>
       </div>
     </section>
+    ${V ? "" : resultStory(fresh && L.newChapter)}
     <a class="journey-collection-link" href="#insigne"><span>${coinIcon()}<span><b>${balance} ${balance === 1 ? 'monedă' : 'monede'} în colecție</b><small>${badges.length ? esc(badges.map(b => b.n).join(" · ")) : "Monede și insigne salvate pe acest dispozitiv"}</small></span></span>${I.next}</a>
     <div class="grid g2 journey-result-details">
       <section class="chart journey-score-chart"><h2>Punctaj pe secțiuni</h2>${rows.map(r => `<div class="bar"><div class="n">${r.n}<small>${r.s}</small></div><div class="tr"><i data-w="${r.p / r.m * 100}" style="width:${r.p / r.m * 100}%"></i></div><div class="pt">${r.p}/${r.m}</div></div>`).join("")}</section>
@@ -2718,7 +2759,7 @@ function route() {
   else if (h === "#ghid-harta") pageGhidMap();
   else if (h === "#ghid-familii") pageGhidFam();
   else if ((m = h.match(/^#ghid-(\w+)-(\d+)$/))) pageGhidCh(m[1], +m[2]);
-  else if (h === "#poveste") pageStory();
+  else if ((m = h.match(/^#poveste(?:-([1-5]))?$/))) pageStory(Number(m[1] || 0));
   else if (h === "#teste") pageLibrary();
   else if (h === "#despre") pageAbout();
   else pageHome();

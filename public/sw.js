@@ -1,10 +1,10 @@
 // Service worker: aplicația merge și fără internet, iar la fiecare deschidere ia versiunea nouă de pe server.
-const CACHE = "talantul-v31";
+const CACHE = "talantul-v32";
 const CORE = [
   "./", "index.html", "css/app.css", "css/system.css", "css/journey.css", "css/library.css", "css/journey-test.css", "css/journey-board.css",
-  "js/theme.js", "js/config.js", "js/engine.js", "js/app.js", "js/data/bank_sam.js", "js/data/bank_nt.js",
+  "js/theme.js", "js/config.js", "js/engine.js", "js/story-progress.js", "js/app.js", "js/data/bank_sam.js", "js/data/bank_nt.js",
   "js/data/bank_extra.js", "js/data/bank_extra2.js", "js/data/verses.js", "js/data/apocalipsa.js", "js/data/ghid_meta.js",
-  "manifest.webmanifest", "icons/icon-192.png", "img/logo-mark.svg", "img/agape-full.svg", "img/agape-full-dark.svg", "img/journey-coin.webp"
+  "manifest.webmanifest", "icons/icon-192.png", "img/logo-mark.svg", "img/agape-full.svg", "img/agape-full-dark.svg", "img/logo-mark-white.svg"
 ];
 const FONTS = [
   "fonts/story.css", "fonts/baloo-2-latin-wght-normal.woff2", "fonts/baloo-2-latin-ext-wght-normal.woff2", "fonts/literata-latin-wght-normal.woff2", "fonts/literata-latin-ext-wght-normal.woff2",

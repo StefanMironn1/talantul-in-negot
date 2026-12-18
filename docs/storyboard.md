@@ -2,7 +2,27 @@
 
 Textele dintre ghilimele din rândurile „Citat” sunt fragmente din [Matei 25, Cornilescu VDC](https://www.bible.com/ro/bible/191/MAT.25.VDC). Restul textelor sunt narațiune și comenzi. Păstrează citatele separate de narațiune și afișează referința. Portul, măslinul și satul sunt alegeri de ilustrație.
 
-## Etapa 1 · Coperta
+## Semnul de carte · progresul din istoric
+
+Un test terminat se recunoaște după cheia `categorie:număr` din `tin_hist`. Fiecare test distinct contează o dată, inclusiv cele deja făcute, la orice punctaj. De exemplu, `p:1` repetat de trei ori și `c23:1` dau două teste. O intrare precum `p:v1` ține de exercițiile pe versete și se exclude. Un test în lucru devine eligibil abia la finalizare.
+
+| Teste distincte terminate | File deschise | Ultima filă disponibilă | Mesaj la prag |
+| ---: | ---: | --- | --- |
+| 0 | 1 din 5 | Plecarea | „Termină un test pentru a deschide «Negoțul».” |
+| 1–4 | 2 din 5 | Negoțul | „Mai ai 4 teste diferite până la «Groapa».” |
+| 5–9 | 3 din 5 | Groapa | „Mai ai 5 teste diferite până la «Socoteala».” |
+| 10–19 | 4 din 5 | Socoteala | „Mai ai 10 teste diferite până la «Rândul tău».” |
+| 20 sau mai multe | 5 din 5 | Rândul tău | „Ai deschis toate cele 5 file.” |
+
+Între praguri, scade numărul de teste terminate din pragul următor. La un singur test rămas, scrie „Mai ai un test până la «Groapa».”, cu titlul potrivit. Folosește același calcul pe toate ecranele.
+
+**Acasă** — Afișează „Cartea talanților”, „2 din 5 file deschise” și mesajul următorului prag, adaptate istoricului. Lângă semnul de carte apare „Revezi povestea”. „Începe un test” și reluarea unui test în curs rămân la vedere. Accesul la toate categoriile este liber chiar de la zero teste.
+
+**La rezultat** — Sub scor, actualizează același semn de carte. Doar când testul tocmai încheiat deschide o filă, anunță „Ai deschis «Negoțul»!” cu titlul respectiv și oferă „Vezi fila”. Păstrează rezultatul pe ecran până la alegerea utilizatorului. O reluare sau o recitire a rezultatului păstrează progresul fără a repeta anunțul.
+
+**În poveste** — Arată fila curentă și progresul cu etichete distincte, de exemplu „Plecarea · Fila 1” și „3 din 5 file deschise”. Marchează în text fiecare filă viitoare, de exemplu „Socoteala · Se deschide la 10 teste”. Derularea, tastatura și atingerea pot întoarce oricare dintre filele disponibile. La capătul lor, afișează mesajul pentru următorul prag și „Mergi la teste”. La deschiderea unei file noi, talantul traversează cotorul și conduce privirea spre următoarea scenă. În varianta statică se schimbă direct ilustrația și titlul. După deschiderea satului, toate testele rămân disponibile și pe traseul obișnuit.
+
+## Coperta
 
 **Text** — „Cartea talanților” pe două rânduri, „Matei 25:14–30”, „Deschide cartea”, „Sari peste poveste”. La revenire, „Revezi povestea”. Pentru sunet, „Pornește sunetul” / „Oprește sunetul”.
 
@@ -31,11 +51,7 @@ Textele dintre ghilimele din rândurile „Citat” sunt fragmente din [Matei 25
 
 **Static** — Cartea complet deschisă, patru personaje distincte, trei pungi atingibile. Fiecare afișează imediat rezultatul în text și îl anunță cititoarelor de ecran.
 
-**Aici se încheie prima etapă.** „Mergi la teste” duce în aplicația existentă. Nu afișa o pagină goală ori o săgeată spre o scenă care lipsește.
-
-## Etapa 2 · Planul filelor următoare
-
-### 2 · Negoțul · Matei 25:16–17
+## 2 · Negoțul · Matei 25:16–17
 
 **Text** — „Negoțul” · „Cei doi au pus talanții în negoț. Primul a câștigat încă cinci, iar al doilea încă doi.” · „Atinge o corabie.”
 
@@ -47,7 +63,7 @@ Textele dintre ghilimele din rândurile „Citat” sunt fragmente din [Matei 25
 
 **Static** — Pânzele sunt desfăcute. La atingere se citesc „5 + 5 = 10” și „2 + 2 = 4”.
 
-### 3 · Groapa · Matei 25:18
+## 3 · Groapa · Matei 25:18
 
 **Text** — „Groapa” · „Al treilea rob s-a temut. A ascuns talantul în pământ.” · „Ridică frunza.”
 
@@ -59,7 +75,7 @@ Textele dintre ghilimele din rândurile „Citat” sunt fragmente din [Matei 25
 
 **Static** — Un singur decupaj ridicat la apăsare schimbă vederea pământului cu cea a monedei. Se citește „1 talant”.
 
-### 4 · Socoteala · Matei 25:19–30
+## 4 · Socoteala · Matei 25:19–30
 
 **Text** — „Socoteala” · „Stăpânul s-a întors. Primii doi robi i-au adus câte doi talanți pentru fiecare talant primit. Al treilea i-a înapoiat doar talantul ascuns.” · „Atinge fiecare stivă.”
 
@@ -71,7 +87,7 @@ Textele dintre ghilimele din rândurile „Citat” sunt fragmente din [Matei 25
 
 **Static** — Stive întregi și talantul singur. Apăsarea arată perechile „5 primiți, 5 câștigați” și „2 primiți, 2 câștigați”, respectiv „1 talant ascuns”.
 
-### 5 · Rândul tău · Legătura cu Matei 25:15
+## 5 · Rândul tău · Legătura cu Matei 25:15
 
 **Text** — „Rândul tău” · „Alege casa categoriei tale.” · „Vezi toate testele”.
 

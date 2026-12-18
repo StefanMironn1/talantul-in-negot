@@ -1,11 +1,15 @@
-// node scripts/art/prepare.mjs <folder with the six source PNG files>
+// node scripts/art/prepare.mjs <PNG directory> [--stage=1|--stage=2]
 // Keep the large originals outside public/. See prompts.json for their provenance.
 import sharp from 'sharp';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const source = process.argv[2];
+const stage = process.argv[3];
+if (stage && !['--stage=1', '--stage=2'].includes(stage)) {
+  throw new Error('Choose --stage=1 or --stage=2, or omit to process all the sheets.');
+}
 if (!source) throw new Error('Supply the directory containing the source sheets.');
 const target = fileURLToPath(new URL('../../public/story/', import.meta.url));
 await mkdir(target, { recursive: true });
@@ -36,8 +40,6 @@ function paperGrain() {
   return Buffer.from(tile.map(value => clamp(128 + value)));
 }
 const grain = paperGrain();
-const mono = { width: 256, height: 256, channels: 1 };
-let total = (await sharp(grain, { raw: mono }).webp({ quality: 72 }).toFile(join(target, 'grain.webp'))).size;
 
 function harmonise(data, width) {
   // A soft pull towards nearby swatches preserves skin, natural edges and
@@ -83,23 +85,57 @@ async function cut(sheet, name, size, rectangle, mirror = false) {
     .webp({ quality: name === 'cover' ? 80 : 79, alphaQuality: 90, effort: 5 })
     .toFile(join(target, name + '.webp'));
   console.log(name, result.width, result.height, result.size);
-  total += result.size;
 }
 
-await cut('cover', 'cover', { width: 768 });
-await cut('cover', 'cover-small', { width: 480 });
-const cast = { height: 448 };
-await cut('cast', 'master', cast, [0, 0, 495, 887], true);
-await cut('cast', 'servant-1', cast, [495, 0, 405, 887]);
-await cut('cast', 'servant-2', cast, [900, 0, 380, 887]);
-await cut('cast', 'servant-3', cast, [1280, 0, 494, 887]);
-await cut('hills', 'hills', { width: 1408 });
-await cut('sky', 'sky', { width: 1248 }, [0, 0, 1961, 520]);
-await cut('sky', 'stars', { width: 832 }, [0, 520, 1961, 282]);
-await cut('sky', 'star', { width: 108 }, [920, 520, 260, 282]);
-await cut('props', 'sprig-left', { width: 380 }, [0, 583, 880, 304]);
-await cut('props', 'sprig-right', { width: 380 }, [880, 583, 894, 304]);
-await cut('bags', 'bag-5', { width: 230 }, [0, 0, 755, 749]);
-await cut('bags', 'bag-2', { width: 216 }, [755, 0, 700, 749]);
-await cut('bags', 'bag-1', { width: 204 }, [1455, 0, 643, 749]);
+if (stage !== '--stage=2') {
+  const mono = { width: 256, height: 256, channels: 1 };
+  await sharp(grain, { raw: mono }).webp({ quality: 72 }).toFile(join(target, 'grain.webp'));
+  await cut('cover', 'cover', { width: 768 });
+  await cut('cover', 'cover-small', { width: 480 });
+  const cast = { height: 448 };
+  await cut('cast', 'master', cast, [0, 0, 495, 887], true);
+  await cut('cast', 'servant-1', cast, [495, 0, 405, 887]);
+  await cut('cast', 'servant-2', cast, [900, 0, 380, 887]);
+  await cut('cast', 'servant-3', cast, [1280, 0, 494, 887]);
+  await cut('hills', 'hills', { width: 1408 });
+  await cut('sky', 'sky', { width: 1248 }, [0, 0, 1961, 520]);
+  await cut('sky', 'stars', { width: 832 }, [0, 520, 1961, 282]);
+  await cut('sky', 'star', { width: 108 }, [920, 520, 260, 282]);
+  await cut('props', 'sprig-left', { width: 380 }, [0, 583, 880, 304]);
+  await cut('props', 'sprig-right', { width: 380 }, [880, 583, 894, 304]);
+  await cut('bags', 'bag-5', { width: 230 }, [0, 0, 755, 749]);
+  await cut('bags', 'bag-2', { width: 216 }, [755, 0, 700, 749]);
+  await cut('bags', 'bag-1', { width: 204 }, [1455, 0, 643, 749]);
+}
+
+if (stage !== '--stage=1') {
+  await cut('harbour', 'market', { width: 1120 }, [0, 0, 1254, 388]);
+  await cut('harbour', 'boat-1', { width: 428 }, [0, 388, 658, 586]);
+  await cut('harbour', 'boat-2', { width: 398 }, [658, 388, 596, 586]);
+  await cut('harbour', 'waves', { width: 940 }, [0, 974, 1254, 142]);
+  await cut('harbour', 'waves-2', { width: 940 }, [0, 1116, 1254, 138]);
+
+  await cut('dig', 'olive', { width: 680 }, [0, 0, 901, 755]);
+  await cut('dig', 'kneeling', { width: 456 }, [901, 0, 635, 755]);
+  await cut('dig', 'leaf', { width: 296 }, [0, 755, 710, 269]);
+  await cut('dig', 'earth', { width: 434 }, [710, 755, 826, 269]);
+
+  await cut('court', 'court', { width: 1280 }, [0, 0, 1536, 600]);
+  await cut('court', 'table', { width: 828 }, [0, 600, 1113, 424]);
+  await cut('court', 'coin', { width: 220 }, [1113, 600, 423, 424]);
+
+  await cut('village', 'house-1', { width: 272 }, [0, 0, 450, 455]);
+  await cut('village', 'house-2', { width: 272 }, [450, 0, 435, 455]);
+  await cut('village', 'house-3', { width: 272 }, [885, 0, 434, 455]);
+  await cut('village', 'house-4', { width: 272 }, [1319, 0, 455, 455]);
+  await cut('village', 'house-5', { width: 272 }, [0, 455, 450, 432]);
+  await cut('village', 'house-6', { width: 272 }, [450, 455, 435, 432]);
+  await cut('village', 'house-7', { width: 272 }, [885, 455, 434, 432]);
+  await cut('village', 'house-8', { width: 272 }, [1319, 455, 455, 432]);
+}
+
+const images = (await readdir(target)).filter(name => name.endsWith('.webp'));
+const sizes = await Promise.all(images.map(name => stat(join(target, name))));
+const total = sizes.reduce((sum, file) => sum + file.size, 0);
 console.log('Story WebP assets:', total, 'bytes');
+if (total >= 2_000_000) throw new Error('Reduce the story images to below 2 MB.');

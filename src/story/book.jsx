@@ -3,21 +3,19 @@ import { createRoot } from 'react-dom/client';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MathUtils, PlaneGeometry, RepeatWrapping,
-  SRGBColorSpace, Shape, TextureLoader,
+  SRGBColorSpace, Shape, Texture, TextureLoader,
 } from 'three';
 import { TalentCoin } from '../visual/journey-coin.jsx';
+import { spreadLayout } from './layouts.js';
 
 const metals = { body: '#ffc34c', rim: '#fff2a1', engraved: '#955216' };
-const art = [
-  'grain', 'sky', 'stars', 'hills', 'servant-1', 'servant-2', 'servant-3', 'master',
-  'bag-5', 'bag-2', 'bag-1', 'sprig-left', 'sprig-right',
-];
 const centers = [.24, .42, .60];
 const smooth = MathUtils.smoothstep;
 
 // The frame is one unit high. The illustrator's registration points and the
 // HTML targets are fractions of the frame, measured from its top left.
-function layout(aspect) {
+function cardsFor(page, aspect) {
+  if (page !== 1) return spreadLayout(page, aspect);
   const small = aspect < 1.45;
   const widths = small ? [.16, .14, .12] : [.11, .095, .085];
   const cards = [
@@ -91,7 +89,9 @@ function paperStock(shader) {
 
 function penumbra(shader) {
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
-    'diffuseColor.a *= texture2D(map, vMapUv, 2.4).a;');
+    `vec2 margin = min(vMapUv, 1.0 - vMapUv);
+     float edge = smoothstep(0.0, .057, min(margin.x, margin.y));
+     diffuseColor.a *= texture2D(map, vMapUv, 2.1).a * edge;`);
 }
 
 const contactVertex = `
@@ -119,7 +119,7 @@ function Leaf({ side, aspect, grain, state }) {
   const geometry = useMemo(() => leafGeometry(side, aspect), [side, aspect]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(() => {
-    hinge.current.rotation.y = -side * (1 - smooth(state.fold, 0, .4)) * (side < 0 ? 1.34 : .44);
+    hinge.current.rotation.y = -side * (1 - smooth(state.open, 0, .4)) * (side < 0 ? 1.34 : .44);
   });
   return (
     <group ref={hinge}>
@@ -134,6 +134,86 @@ function Leaf({ side, aspect, grain, state }) {
   );
 }
 
+// A loose sheet rotates around the tilted gutter. Its free edge lags behind the
+// fold and the corners travel on slightly different arcs as the paper curls.
+function PageTurn({ state, aspect, grain }) {
+  const mesh = useRef();
+  const sheet = useMemo(() => new PlaneGeometry(1, 1, 24, 4), []);
+  useEffect(() => () => sheet.dispose(), [sheet]);
+  useFrame(() => {
+    const t = smooth(state.age, 0, .66);
+    mesh.current.visible = t < 1;
+    if (t >= 1) return;
+    const { uv, position } = sheet.attributes;
+    for (let i = 0; i < uv.count; i++) {
+      const along = 1 - uv.getY(i), outward = uv.getX(i);
+      const radius = .451 * aspect * (.841 + along * .159) * outward;
+      const angle = Math.PI * t + Math.sin(Math.PI * t) * (.44 - .73 * outward + .19 * along);
+      const rise = radius * Math.sin(angle);
+      position.setXYZ(i,
+        state.direction * radius * Math.cos(angle),
+        .029 - .474 * along + rise * .866 + .06 * Math.sin(Math.PI * outward),
+        -.487 + .805 * along + rise * .5);
+    }
+    position.needsUpdate = true;
+    mesh.current.material.color.set('#fff2d6').multiplyScalar(1 - .25 * Math.sin(t * Math.PI));
+  });
+  return (
+    <mesh ref={mesh} geometry={sheet} frustumCulled={false}>
+      <meshBasicMaterial map={grain} onBeforeCompile={paperStock} side={DoubleSide} toneMapped={false} />
+    </mesh>
+  );
+}
+
+// All motion is relative to the hinge at the cut-out's bottom edge. A pressed
+// control keeps its own spring so both ships and both piles can be active.
+function animateCutout(card, item, state, width, height) {
+  const { age, lift, page } = state;
+  if (item.name === 'boat-1' || item.name === 'boat-2') {
+    const i = item.name === 'boat-1' ? 0 : 1;
+    const swell = age * 1.94 + i * 2.45;
+    card.position.x += .009 * Math.sin(.68 * swell);
+    card.position.y += .011 * Math.sin(swell) + lift[i] * .024;
+    card.rotation.z = .048 * Math.cos(swell);
+    card.scale.y = 1 + .095 * lift[i];
+  } else if (item.name === 'waves' || item.name === 'waves-2') {
+    const sign = item.name === 'waves' ? 1 : -1;
+    card.position.x += sign * .009 * Math.cos(age * 1.53);
+    card.position.y += sign * .004 * Math.sin(age * 1.94);
+  } else if (item.pile != null) {
+    // First the original talents, then the return. The third servant has
+    // just one coin, which stays still even when it is selected.
+    const { pile, level } = item;
+    const capital = [5, 2, 1][pile];
+    const gain = level >= capital;
+    const start = .59 + .044 * level + (gain ? .21 : 0);
+    const settle = smooth(age, start, start + .21);
+    card.visible = settle > 0;
+    card.position.y += .115 * (1 - settle) + (gain ? lift[pile] * .045 : 0);
+    card.scale.setScalar(Math.min(1, settle * 3));
+    card.rotation.x = 0;
+  } else if (page === 3) {
+    const covered = smooth(age, 1.03, 1.45);
+    const raised = Math.max(1 - covered, lift[0]);
+    if (item.name === 'kneeling') {
+      const dig = Math.sin(smooth(age, .38, 1.15) * 2 * Math.PI) ** 2;
+      card.rotation.z = .144 * dig;
+      card.position.y += .028 * dig;
+    } else if (item.name === 'earth') {
+      card.scale.y = .79 + .21 * covered;
+    } else if (item.name === 'coin') {
+      card.visible = raised > .08;
+      card.position.y += .18 * (1 - smooth(age, .7, 1.04)) + lift[0] * .019;
+    } else if (item.name === 'leaf') {
+      // Pivot at the petiole, keeping the stem attached to the soil.
+      const angle = .97 * raised;
+      card.rotation.z = angle;
+      card.position.x -= width * .44 * (1 - Math.cos(angle));
+      card.position.y += width * .44 * Math.sin(angle) + height * .07 * raised;
+    }
+  }
+}
+
 function Card({ item, texture, aspect, state }) {
   const hinge = useRef(), face = useRef();
   const ratio = texture.image.width / texture.image.height;
@@ -142,7 +222,8 @@ function Card({ item, texture, aspect, state }) {
   const bag = item.bag !== undefined;
   const celestial = item.name === 'sky' || item.name === 'stars';
   const baseX = (item.x - .5) * aspect;
-  const end = item.start + (bag ? .53 : .57);
+  const end = Math.min(1, item.start + (bag ? .53 : .57));
+  const shadow = !celestial && (item.pile == null || item.level === 0);
 
   // Stretch the unpainted strip below the clouds down to the hills.
   // This keeps the sun round even in the narrower mobile composition.
@@ -160,7 +241,8 @@ function Card({ item, texture, aspect, state }) {
   useFrame(() => {
     const t = smooth(state.fold, item.start, end);
     const card = hinge.current;
-    card.visible = t > .001 && (!celestial || state.dark === (item.name === 'stars'));
+    const dusk = state.dark || state.page === 3;
+    card.visible = t > .001 && (!celestial || dusk === (item.name === 'stars'));
     if (!card.visible) return;
     card.rotation.x = (1 - t) * (bag ? -1.08 : 2.03) - .035 * Math.sin(t * Math.PI);
     card.position.x = baseX + (item.name === 'master' ? -.054 * (1 - t) : 0);
@@ -170,17 +252,18 @@ function Card({ item, texture, aspect, state }) {
       const pulse = elapsed < state.throwing.total * .36 ? Math.sin(Math.PI * (elapsed % .36) / .36) : 0;
       card.scale.set(1 + .07 * pulse, 1 - .115 * pulse, 1);
     } else card.scale.setScalar(1);
-    face.current.color.set(!state.dark || celestial ? '#ffffff' : item.name === 'hills' ? '#bcbbe0' : '#f5f2ff');
+    if (state.page !== 1) animateCutout(card, item, state, width, height);
+    face.current.color.set(!dusk || celestial ? '#ffffff' : item.name === 'hills' ? '#bcbbe0' : '#f5f2ff');
   });
 
   return (
     <group ref={hinge} position={[baseX, .5 - item.bottom, item.z]}>
-      {!celestial && <mesh position={[.008, -.003, -.025]}>
-        <planeGeometry args={[width * (item.name === 'hills' ? 1 : 1.3), bag ? .048 : .037]} />
+      {shadow && <mesh position={[.008, -.003, -.025]}>
+        <planeGeometry args={[width * (item.width > .6 ? 1 : 1.22), bag ? .048 : .037]} />
         <shaderMaterial vertexShader={contactVertex} fragmentShader={contactFragment}
           transparent depthWrite={false} />
       </mesh>}
-      {!celestial && <mesh position={[.011, height * .5 - .014, -.012]}>
+      {shadow && <mesh position={[.011, height * .5 - .014, -.012]}>
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial map={texture} color="#271628" opacity={.23} onBeforeCompile={penumbra} transparent
           depthWrite={false} toneMapped={false} />
@@ -201,6 +284,15 @@ function Coins({ aspect, state }) {
     const flight = state.throwing;
     refs.current.forEach((coin, i) => {
       coin.visible = false;
+      if (state.direction && i === 0 && state.age < .92 && !flight) {
+        const t = state.age / .92;
+        const arc = 4 * t * (1 - t);
+        coin.visible = true;
+        coin.position.set((.31 - .62 * t) * aspect * state.direction, -.25 + .575 * arc, .87);
+        coin.scale.setScalar(.063 * Math.min(1, t * 7, (1 - t) * 7));
+        coin.rotation.set(.35, Math.PI * 3 * t, .2 - .7 * t);
+        return;
+      }
       if (!flight) return;
       const n = Math.floor((flight.elapsed - .36 * i) / .72) * 2 + i;
       const t = (flight.elapsed - n * .36) / .66;
@@ -225,7 +317,7 @@ function Diorama({ state, textures }) {
   const size = useThree(s => s.size);
   const world = useRef();
   const aspect = size.width / size.height;
-  const cards = useMemo(() => layout(aspect), [aspect]);
+  const cards = useMemo(() => cardsFor(state.page, aspect), [state.page, aspect]);
 
   useLayoutEffect(() => {
     state.draw();
@@ -242,14 +334,29 @@ function Diorama({ state, textures }) {
     const step = 1 - Math.exp(-10 * Math.min(dt, .065));
     group.rotation.y += dx * step;
     group.rotation.x += dy * step;
+    const now = performance.now();
+    state.start ??= now;
+    state.age = (now - state.start) / 1000;
+    state.fold = state.open * (state.direction ? MathUtils.clamp((state.age - .16) / .95, 0, 1) : 1);
+    let moving = !!state.direction && state.age < 1.56;
+    for (let i = 0; i < state.lift.length; i++) {
+      const remaining = state.goals[i] - state.lift[i];
+      if (Math.abs(remaining) < .001) state.lift[i] = state.goals[i];
+      else {
+        state.lift[i] += step * remaining;
+        moving = true;
+      }
+    }
     if (state.throwing) {
-      state.throwing.elapsed = (performance.now() - state.throwing.start) / 1000;
+      state.throwing.elapsed = (now - state.throwing.start) / 1000;
       if (state.throwing.elapsed > .36 * (state.throwing.total - 1) + .66) state.throwing = null;
     }
-    if (state.throwing || Math.abs(dx) + Math.abs(dy) > .0004) state.draw();
+    if (moving || state.throwing || Math.abs(dx) + Math.abs(dy) > .0004) state.draw();
+    else if (state.page === 2) state.swell();
+
     if (!state.painted) {
       state.painted = true;
-      requestAnimationFrame(() => { if (!state.signal.aborted) state.ready(); });
+      requestAnimationFrame(state.ready);
     }
   }, -1);
 
@@ -258,7 +365,8 @@ function Diorama({ state, textures }) {
       <ambientLight intensity={1.75} />
       <directionalLight position={[-2, 4, 5]} intensity={3.5} color="#fff4d2" />
       {[-1, 1].map(side => <Leaf key={side} side={side} aspect={aspect} grain={textures.grain} state={state} />)}
-      {cards.map(card => <Card key={card.name} item={card} texture={textures[card.name]} aspect={aspect} state={state} />)}
+      {!!state.direction && <PageTurn state={state} aspect={aspect} grain={textures.grain} />}
+      {cards.map((card, i) => <Card key={state.page + '-' + i} item={card} texture={textures[card.name]} aspect={aspect} state={state} />)}
       <Coins aspect={aspect} state={state} />
     </group>
   );
@@ -271,79 +379,141 @@ class Guard extends React.Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export function mountBook(target, { signal, night, progress, onReady, onError }) {
+export function mountBook(target, { signal, night, progress, page = 1, onReady, onError }) {
   const root = createRoot(target);
-  const state = {
-    x: 0, y: 0, fold: progress, dark: night, throwing: null,
-    signal, ready: onReady, painted: false, visible: true,
-    draw() {
-      if (!signal.aborted && state.visible && !document.hidden) state.invalidate?.();
-    },
-  };
-  const loader = new TextureLoader();
-  const textures = {};
+  const loader = new TextureLoader().setCrossOrigin(undefined);
+  const resources = new Map();
+  let active, visible = true, invalidate, swellTimer;
+
+  function draw() {
+    if (!signal.aborted && visible && !document.hidden) invalidate?.();
+  }
+  function stopSwell() {
+    clearTimeout(swellTimer);
+    swellTimer = null;
+  }
+  function swell() {
+    // Limit idle wave motion to 24 frames/s. Other pages can sleep completely.
+    if (!visible || document.hidden || swellTimer || signal.aborted) return;
+    swellTimer = setTimeout(() => { swellTimer = null; draw(); }, 1000 / 24);
+  }
+
   const observer = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
-    state.visible = entry.isIntersecting;
-    state.draw();
+    visible = entry.isIntersecting;
+    if (!visible) stopSwell();
+    draw();
   });
   const scene = target.parentElement;
   observer?.observe(scene);
   const options = { signal, passive: true };
-  const reset = () => { state.x = state.y = 0; state.draw(); };
+  const reset = () => { active.x = active.y = 0; draw(); };
   const lean = e => {
-    if (state.fold < .25) return;
+    if (active.fold < .25) return;
     const bounds = scene.getBoundingClientRect();
-    state.x = (e.clientX - bounds.x) * 2 / bounds.width - 1;
-    state.y = (e.clientY - bounds.y) * 2 / bounds.height - 1;
-    state.draw();
+    active.x = (e.clientX - bounds.x) * 2 / bounds.width - 1;
+    active.y = (e.clientY - bounds.y) * 2 / bounds.height - 1;
+    draw();
   };
   scene.addEventListener('pointermove', lean, options);
   scene.addEventListener('pointerdown', lean, options);
   scene.addEventListener('pointerleave', reset, options);
   scene.addEventListener('pointercancel', reset, options);
   scene.addEventListener('pointerup', e => { if (e.pointerType === 'touch') reset(); }, options);
-  document.addEventListener('visibilitychange', state.draw, options);
+  document.addEventListener('visibilitychange', draw, options);
 
-  const release = () => {
+  // Keep the common binding and any shared sprites, releasing old textures
+  // only once the next spread has actually been painted on the same canvas.
+  function disposeExcept(keep) {
+    for (const [key, request] of resources) {
+      if (keep?.has(key)) continue;
+      resources.delete(key);
+      request.then(texture => texture.dispose(), () => {});
+    }
+  }
+  function load(key) {
+    if (!resources.has(key)) {
+      const url = '/story/' + key + '.webp';
+      // Reuse the current spread's decoded HTML images, including stacked
+      // coins. The grain belongs to the binding and has no HTML counterpart.
+      const image = scene.querySelector('.tale-picture img[src="' + url + '"]');
+      const source = image?.decode ? image.decode().then(() => {
+        const texture = new Texture(image);
+        texture.needsUpdate = true;
+        return texture;
+      }) : loader.loadAsync(url);
+      resources.set(key, source.then(texture => {
+        if (key === 'grain') texture.wrapS = texture.wrapT = RepeatWrapping;
+        else texture.colorSpace = SRGBColorSpace;
+        return texture;
+      }));
+    }
+    return resources.get(key);
+  }
+
+  signal.addEventListener('abort', () => {
+    stopSwell();
     observer?.disconnect();
     root.unmount();
-    Object.values(textures).forEach(texture => texture.dispose());
-  };
-  signal.addEventListener('abort', release, { once: true });
+    disposeExcept();
+  }, { once: true });
   const fail = () => { if (!signal.aborted) onError(); };
-  Promise.all(art.map(async key => {
-    const texture = await loader.loadAsync('/story/' + key + '.webp');
-    if (signal.aborted) return texture.dispose();
-    if (key === 'grain') texture.wrapS = texture.wrapT = RepeatWrapping;
-    else texture.colorSpace = SRGBColorSpace;
-    textures[key] = texture;
-  })).then(() => {
-    if (signal.aborted) return;
-    root.render(
-      <Guard fail={fail}>
-        <Canvas orthographic camera={{ position: [0, 0, 4], near: .1, far: 9 }}
-          frameloop="demand" dpr={[1, 1.5]} flat
-          gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
-          onCreated={({ gl, invalidate }) => {
-            state.invalidate = invalidate;
-            gl.domElement.addEventListener('webglcontextlost', fail, { once: true, signal });
-          }}>
-          <Diorama state={state} textures={textures} />
-        </Canvas>
-      </Guard>
-    );
-  }).catch(fail);
+  const init = context => {
+    invalidate = context.invalidate;
+    context.gl.domElement.addEventListener('webglcontextlost', fail, { once: true, signal });
+  };
+
+  function chapter(n) {
+    if (signal.aborted || n === active?.page) return;
+    stopSwell();
+    const aspect = target.clientWidth / target.clientHeight || 1.8;
+    const keys = new Set(['grain', ...cardsFor(n, aspect).map(card => card.name)]);
+    const textures = {};
+    const state = {
+      x: 0, y: 0, fold: 0, open: progress, dark: night, throwing: null,
+      page: n, direction: active ? Math.sign(n - active.page) : n === 1 ? 0 : 1,
+      age: 0, lift: [0, 0, 0], goals: [0, 0, 0],
+      draw() { if (state === active) draw(); },
+      swell() { if (state === active) swell(); },
+      ready() {
+        if (signal.aborted || state !== active) return;
+        disposeExcept(keys);
+        onReady(n);
+      },
+    };
+    active = state;
+    Promise.all([...keys].map(async key => { textures[key] = await load(key); })).then(() => {
+      if (signal.aborted || state !== active) return;
+      root.render(
+        <Guard fail={fail}>
+          <Canvas orthographic camera={{ position: [0, 0, 4], near: .1, far: 9 }}
+            frameloop="demand" dpr={[1, 1.5]} flat
+            gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
+            onCreated={init}>
+            <Diorama state={state} textures={textures} />
+          </Canvas>
+        </Guard>
+      );
+    }).catch(() => { if (active === state) fail(); });
+  }
+
+  chapter(page);
   return {
-    night(value) { state.dark = value; state.draw(); },
+    chapter,
+    night(value) { active.dark = night = value; draw(); },
     progress(value) {
-      if (value === state.fold) return;
-      state.fold = value;
-      if (!value) state.throwing = null;
-      state.draw();
+      if (value === progress) return;
+      active.open = progress = value;
+      if (!value) active.throwing = null;
+      draw();
+    },
+    activate(index, lifted) {
+      if (index < 0 || index >= active.goals.length) return;
+      active.goals[index] = Number(!!lifted);
+      draw();
     },
     toss(index, total) {
-      state.throwing = { index, total, start: performance.now(), elapsed: 0 };
-      state.draw();
+      active.throwing = { index, total, start: performance.now(), elapsed: 0 };
+      draw();
     },
   };
 }

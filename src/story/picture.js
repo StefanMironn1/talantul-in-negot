@@ -1,3 +1,5 @@
+import { spreadLayout } from './layouts.js';
+
 // The same transparent cut-outs as the 3D spread. Coordinates are fractions
 // of the projected page so the HTML controls stay put on slow connections.
 function cut(file, x, base, size, className = '') {
@@ -19,3 +21,19 @@ export const picture = [
   cut('sprig-left', 12, 86, '--width:13%'),
   cut('sprig-right', 83, 86, '--width:16%'),
 ].join('');
+
+export function staticSpread(page, aspect) {
+  if (page === 1) return picture;
+  const cards = spreadLayout(page, aspect);
+  return '<div class="tale-paper"></div>' + cards.map(({ name, x, bottom, width, height, pile, level }) => {
+    const classes = ['piece-' + name];
+    if (name === 'stars' && page !== 3) classes.push('tale-night');
+    if (name === 'sky') classes.push('day-sky');
+    if (pile != null) {
+      classes.push('pile-' + pile);
+      if (level >= [5, 2, 1][pile]) classes.push('gain');
+    }
+    const size = (width ? '--width:' + width * 100 + '%;' : '') + (height ? '--height:' + height * 100 + '%;' : '');
+    return cut(name, x * 100, bottom * 100, size, classes.join(' '));
+  }).join('');
+}

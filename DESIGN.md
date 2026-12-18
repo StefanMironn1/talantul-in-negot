@@ -34,12 +34,28 @@ Baloo 2 dă greutate titlurilor și acțiunilor. Literata dă ritmul textului na
 - Controalele au minimum 44 × 44 px, focus vizibil, nume accesibile și activare cu tastatura. La mișcare redusă, economisirea datelor sau lipsa WebGL, compune aceeași scenă statică din decupaje, cu toate acțiunile și rezultatele în HTML. Păstrează textul și accesul la teste dacă imaginile lipsesc offline.
 - Pe telefon, bugetul pentru toate imaginile poveștii este sub 2 MB, cu DPR de cel mult 1,5. Încarcă 3D după primul ecran, oprește randarea la ieșirea din cadru și eliberează resursele când utilizatorul pleacă. Versiunea cache-ului PWA se actualizează fără a include ilustrațiile poveștii în precache.
 
-## Dincolo de prima filă
+## Cartea se deschide pe măsură ce exersezi
 
-[Storyboard-ul](docs/storyboard.md) stabilește succesiunea. [Fișa de ilustrație](docs/prompts.md) păstrează personajele și materialele de la o filă la alta. Prima etapă se termină la „Plecarea”. Scenele următoare și noul Acasă țin de etapa a doua.
+Pragurile se aplică exclusiv filelor poveștii. Toate cele 280 de teste, cele opt categorii, ghidul și memorarea sunt accesibile de la început. Satul oferă încă o cale spre teste.
+
+Numără fiecare pereche validă de categorie și număr de test terminat din istoricul local `tin_hist` o singură dată. Include istoricul anterior și testele încheiate offline, indiferent de scor sau de modul de lucru. Repetarea unui test, exercițiile pe versete, memorarea, testele în curs și rezultatele primite prin link nu adaugă file. Derivă progresul din istoric, fără contor separat sau date de clasament.
+
+| Teste distincte terminate | Fila care se deschide |
+| ---: | --- |
+| 0 | Plecarea |
+| 1 | Negoțul |
+| 5 | Groapa |
+| 10 | Socoteala |
+| 20 | Rândul tău |
+
+- **Acasă.** Un semn de carte cu cinci repere arată câte file sunt disponibile, titlul următoarei și câte teste diferite mai sunt de terminat. Așază „Revezi povestea” lângă progres și păstrează „Începe un test” sau reluarea la îndemână.
+- **La rezultat.** După salvarea testului, afișează progresul sub rezultat. La trecerea unui prag, anunță o singură dată titlul filei și oferă deschiderea ei la alegerea cititorului. Păstrează accesul la corectură.
+- **În poveste.** Cele cinci semne de carte au titluri și stări în text. Se poate reveni oricând la o filă deschisă. La ultima filă disponibilă, arată progresul și „Mergi la teste”. După 20 de teste, toate filele pot fi revăzute. Accesul rămâne identic în varianta statică.
+
+[Storyboard-ul](docs/storyboard.md) stabilește succesiunea și mesajele. [Fișa de ilustrație](docs/prompts.md) păstrează personajele și materialele de la o filă la alta.
 
 În etapa a treia, întrebarea se citește pe o pagină liniștită, cu răspunsuri mari și fără 3D în spatele textului. Un talant cade în borcanul de lut pentru fiecare răspuns corect, la verificarea din antrenament sau la rezultatul din concurs. Monedele locale și scorul public se explică separat. Insignele sunt sigilii de ceară. Clasamentul are un podium din hârtie, filtru de categorie și locul participantului ușor de găsit.
 
 ## Verificare
 
-Blochează `**/rest/v1/rpc/submit_*` înainte de orice test. Verifică ambele teme în Playwright la 390 × 844 și 1440 × 900, inclusiv variantele statice, accesul la teste, derularea, tastatura, stabilitatea și reîncărcarea offline. Inspectează capturile și aplică evaluarea Impeccable după fiecare etapă. Țintele Lighthouse mobil sunt minimum 85 pentru performanță și 95 pentru accesibilitate.
+Blochează `**/rest/v1/rpc/submit_*` înainte de orice test. Verifică ambele teme în Playwright la 390 × 844 și 1440 × 900, inclusiv variantele statice, accesul la teste, derularea, tastatura, stabilitatea și reîncărcarea offline. Verifică progresul la 0, 1, 4, 5, 9, 10, 19 și 20 de teste, inclusiv repetarea aceluiași test și accesul liber la teste. Inspectează capturile și aplică evaluarea Impeccable după fiecare etapă. Țintele Lighthouse mobil sunt minimum 85 pentru performanță și 95 pentru accesibilitate.

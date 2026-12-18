@@ -1,6 +1,7 @@
 import './story.css';
-import { chapters, spread } from './chapters.js';
-import { picture } from './picture.js';
+import './home.css';
+import { chapters, controls } from './chapters.js';
+import { staticSpread } from './picture.js';
 import { soundEffects } from './sound.js';
 
 const content = document.querySelector('#content');
@@ -23,6 +24,10 @@ function mount(root, signal) {
   const find = s => root.querySelector(s);
   const on = (el, event, fn, options) => el?.addEventListener(event, fn, { ...options, signal });
 
+  const book = window.TIN_STORY.progress(Number(root.dataset.tests));
+  const names = window.TIN_STORY.chapters.map(({title}) => title);
+  const start = Math.min(Number(root.dataset.start), book.unlocked);
+  const destination = find('.tale-skip').getAttribute('href');
   const bar = find('.tale-bar');
   const frame = document.createElement('div');
   frame.className = 'tale-frame';
@@ -49,20 +54,24 @@ function mount(root, signal) {
     </section>
     <section class="departure" aria-labelledby="tale-chapter" inert>
       <div class="departure-heading">
-        <h2 tabindex="-1" id="tale-chapter">Plecarea</h2>
-        <p>Înainte să plece la drum, stăpânul și-a chemat cei trei robi.</p>
+        <span class="tale-place" data-number></span>
+        <h2 tabindex="-1" id="tale-chapter"></h2>
+        <p></p>
       </div>
       <div class="tale-stage">
         <div class="tale-picture" aria-hidden="true"></div>
         <div class="tale-canvas" aria-hidden="true"></div>
+        <div class="spread"></div>
         ${portions.map((amount,i) => `<button type="button" class="tale-bag" data-bag="${amount}" aria-label="Deschide punga ${bagNames[i]}"><b aria-hidden="true">Punga<br>${bagNames[i]}</b><span aria-hidden="true"></span></button>`).join('')}
       </div>
       <div class="departure-end">
         <p class="tale-instruction" role="status">Atinge o pungă și numără talanții.</p>
         <figure><blockquote>„Unuia i-a dat cinci talanți, altuia doi și altuia unul”</blockquote><figcaption>Matei 25:15, VDC</figcaption></figure>
+        <p class="tale-unlock" data-hint>${book.hint}</p>
         <div class="tale-actions">
           <button type="button" class="tale-icon" data-close title="Înapoi la copertă" aria-label="Înapoi la copertă">${icon('back')}</button>
-          <span data-number></span><button class="tale-cta" data-forward></button><a class="tale-cta" data-all href="#teste">Vezi toate testele</a>
+          <button type="button" class="tale-cta" data-forward></button>
+          <a class="tale-cta" data-all></a>
         </div>
       </div>
     </section>`;
@@ -79,14 +88,23 @@ function mount(root, signal) {
   const scene = find('.departure');
   const bags = [...root.querySelectorAll('.tale-bag')];
   const status = find('.tale-instruction');
-  const instruction = status.textContent;
+  const instruction = chapters[1][1];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let player, motion, stopEffects, current = 0, timer, last = null, focusAfter = null;
+  let player, motion, stopEffects, current = start ? 1 : 0, timer, last = null, focusAfter = null;
   let prepare, staticOnly;
+  let page = start || 1;
+  const portrait = matchMedia('(max-width: 640px) and (orientation: portrait)');
+  const drawing = find('.tale-picture');
   function illustrate() {
-    const target = find('.tale-picture');
-    if (!target.childElementCount) target.innerHTML = picture;
+    if (drawing.childElementCount) return;
+    drawing.innerHTML = staticSpread(page, portrait.matches ? 1.12 : 1.8);
   }
+  function redraw() {
+    drawing.replaceChildren();
+    stage.classList.remove('no-art');
+    if (current) illustrate();
+  }
+  on(portrait, 'change', redraw);
 
   function tool(btn, symbol, label) {
     btn.innerHTML = icon(symbol);
@@ -107,44 +125,57 @@ function mount(root, signal) {
   on(window, 'talant:theme', theme);
   on(soundBtn, 'click', () => { sound.toggle(); toggleSound(); });
 
-  let page = 1;
-  const layer = document.createElement('div');
-  layer.className = 'spread';
-  stage.append(layer);
+  const layer = find('.spread');
   const forward = find('[data-forward]');
   const back = find('[data-close]');
+  const all = find('[data-all]');
   function chapter(n) {
     clearInterval(timer);
     last?.classList.remove('counting');
+    const changed = page !== n;
     page = n;
-    const [,copy,hint,quote,verse] = chapters[n];
-    find('#tale-chapter').textContent = chapters[n][0];
+    const [copy,hint,quote,verse] = chapters[n];
+    const end = n === book.unlocked;
+    const final = n === names.length;
+    find('#tale-chapter').textContent = names[n-1];
     find('.departure-heading p').textContent = copy;
     status.textContent = hint;
     find('blockquote').textContent = '„'+quote+'”';
     find('figcaption').textContent = 'Matei 25:'+verse+', VDC';
-    find('[data-number]').textContent = n+' / 5';
-    tool(back,'back',n===1?'Înapoi la copertă':chapters[n-1][0]);
-    forward.hidden = n===5;
-    find('[data-all]').hidden = n!==5;
-    forward.innerHTML = (chapters[n+1]?.[0] || '') + icon('next');
+    find('[data-number]').textContent = `Fila ${n} · ${book.label}`;
+    find('[data-hint]').hidden = !end || final;
+    tool(back,'back',n===1?'Înapoi la copertă':'Înapoi la '+names[n-2]);
+    forward.hidden = end;
+    forward.innerHTML = end ? '' : names[n] + icon('next');
+    all.hidden = !end;
+    all.href = final ? '#teste' : destination;
+    all.innerHTML = (final ? 'Vezi toate testele' : 'Mergi la teste') + icon('next');
     stage.dataset.page = n;
-    layer.innerHTML = n===1 ? '' : spread(n);
-    if (!staticOnly && n>1) {
-      layer.animate([{transform:'perspective(900px) rotateY(-65deg)',opacity:0}, {transform:'none',opacity:1}],{duration:470,easing:'ease-out'});
+    frame.classList.toggle('dusk', n === 3);
+    layer.innerHTML = controls(n);
+    drawing.className = 'tale-picture';
+    if (changed) {
+      stage.classList.remove('is-rendered');
+      redraw();
+      player?.chapter(n);
     }
   }
-  chapter(1);
+  chapter(page);
   on(layer,'click',e=>{
     const button = e.target.closest('[data-answer]');
     if (!button) return;
-    button.classList.toggle('lifted');
-    status.textContent = page===3 && !button.classList.contains('lifted') ? chapters[3][2] : button.dataset.answer;
-    sound.coin(1);
+    const index = Number(button.dataset.index);
+    const lifted = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(lifted));
+    drawing.classList.toggle('raised-' + index, lifted);
+    player?.activate(index, lifted);
+    status.textContent = lifted ? button.dataset.answer : chapters[page][1];
+    if (lifted && !(page === 4 && index === 2)) sound.coin(1);
   });
+
   function show(progress) {
-    const n = Math.max(1,Math.min(5,Math.round(progress)));
-    if (page!==n) chapter(n);
+    const n = Math.max(1, Math.min(book.unlocked, Math.round(progress)));
+    if (page !== n) chapter(n);
     current = clamp(progress);
     if (current > 0) illustrate();
     const opening = clamp(current / .64);
@@ -166,7 +197,7 @@ function mount(root, signal) {
   }
 
   async function turn(open) {
-    const desired = Number(open);
+    const desired = Math.min(book.unlocked, Math.max(0, Number(open)));
     sound.flip();
     if (open && prepare) {
       // Give a cold connection a short head start without making navigation wait.
@@ -180,8 +211,13 @@ function mount(root, signal) {
   on(find('[data-open]'), 'click', () => turn(true));
   on(find('.tale-book'), 'click', () => turn(true));
   on(back, 'click', () => turn(page-1));
-  on(forward, 'click', () => turn(Math.min(5,page+1)));
-  on(document, 'keydown', e => { if (e.key === 'Escape' && current > 0) turn(false); });
+  on(forward, 'click', () => turn(page+1));
+  on(document, 'keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'Escape' && current > 0) turn(false);
+    if (e.key === 'ArrowRight' && (!current || page < book.unlocked)) turn(current ? page + 1 : 1);
+    if (e.key === 'ArrowLeft' && current) turn(page - 1);
+  });
 
   function count(bag, i) {
     clearInterval(timer);
@@ -205,7 +241,7 @@ function mount(root, signal) {
     step();
   }
   bags.forEach((bag, i) => on(bag, 'click', () => count(bag, i)));
-  on(signal, 'abort', () => { clearInterval(timer); stopEffects?.abort(); });
+  signal.addEventListener('abort', () => { clearInterval(timer); stopEffects?.abort(); }, { once: true });
 
   // Keep the entire story usable before any animation or WebGL code is fetched.
   function enhance() {
@@ -234,11 +270,14 @@ function mount(root, signal) {
         const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
         if (!gl) return;
         gl.getExtension('WEBGL_lose_context')?.loseContext();
-        motion = connectMotion(root, life, show, current >= .55 ? page : 0);
+        motion = connectMotion(root, life, show, current >= .55 ? page : 0, book.unlocked);
         const { mountBook } = await import('./book.jsx');
         if (life.aborted) return;
-        player = mountBook(find('.tale-canvas'), { signal: life, night: isNight(), progress: clamp((current - .29) / .71),
-          onReady: () => { if (!life.aborted) stage.classList.add('is-rendered'); },
+        player = mountBook(find('.tale-canvas'), { signal: life, night: isNight(), page, progress: clamp((current - .29) / .71),
+          onReady: renderedPage => {
+            if (life.aborted || renderedPage !== page) return;
+            stage.classList.add('is-rendered');
+          },
           onError: () => { stage.classList.remove('is-rendered'); player = null; },
         });
       } catch {
@@ -265,14 +304,12 @@ function mount(root, signal) {
     if (initial) prepare();
   }
   on(window, 'online', () => {
-    if (stage.classList.contains('no-art')) {
-      stage.classList.remove('no-art');
-      find('.tale-picture').innerHTML = picture;
-    }
+    if (stage.classList.contains('no-art')) redraw();
   });
   on(reduced, 'change', enhance);
   on(navigator.connection, 'change', enhance);
   enhance();
+  if (start) find('#tale-chapter').focus({ preventScroll: true });
 }
 
 let active, owner;

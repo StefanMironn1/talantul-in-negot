@@ -1,0 +1,168 @@
+/* Home shares its paper, inks and type with the open book. */
+body.home-view {
+  --bg: var(--sky);
+  --text: var(--words);
+  --text-2: color-mix(in srgb, var(--words) 85%, var(--sky));
+  --text-3: var(--text-2);
+  --font: var(--display);
+  --serif: var(--display);
+  --line: var(--edge);
+  --line-2: var(--edge);
+  --gold: var(--words);
+  --focus: var(--words);
+  --journey-thread: var(--words);
+  --journey-verse-field: color-mix(in srgb, var(--surface) 36%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--sky) 74%, transparent) 0 0), var(--sky) url(/story/grain.webp);
+  background-blend-mode: normal, soft-light;
+  color: var(--words); font-family: var(--display);
+}
+.home-view .top { border: 0; background-color: var(--sky); }
+.home-view .top:not(.scrolled) { background: transparent; }
+.home-view .site-nav a { font-size: 1.05rem; }
+.home-view .site-brand b { font-size: 1.1rem; }
+.home-view .site-brand small { font-size: .82rem; margin-top: 0; }
+.home-view .tabbar { background: var(--sky); }
+.home-view .tabbar a { font-size: .82rem; }
+.home-view .tabbar a.on { color: var(--words); }
+.home-view .tabbar a.on .tab-icon { color: var(--ink); background: var(--wheat); }
+.home-view .paper-home { max-width: 1444px; padding: 0 var(--gutter) calc(44px + var(--tab-height) + var(--sab)); }
+.paper-welcome {
+  display: grid; align-items: center; grid-template-columns: 39% 61%;
+  padding: clamp(24px, 3.8vw, 64px) 0 clamp(32px, 4vw, 60px);
+}
+.welcome-copy { position: relative; z-index: 1; }
+.contest-year { font: 670 clamp(1.05rem, 1.8vw, 1.4rem)/1.2 var(--display); margin: 0 0 .56em; }
+.welcome-copy h1 {
+  margin: 0; font: 800 clamp(4.5rem, 8.3vw, 7.6rem)/.87 var(--display);
+  color: var(--words); letter-spacing: -.05em;
+}
+.welcome-invite { margin: 1.15em 0; font: 480 clamp(1rem, 1.42vw, 1.25rem)/1.55 var(--reading); max-width: 28ch; text-wrap: pretty; }
+.welcome-actions, .welcome-link, .open-chapter { display: flex; align-items: center; }
+.welcome-actions { gap: clamp(12px, 2vw, 30px); flex-wrap: wrap; }
+.welcome-actions svg, .open-chapter svg { width: 21px; height: 21px; }
+.welcome-link { min-height: 44px; font-size: 1.12rem; font-weight: 680; text-decoration: underline; text-underline-offset: .24em; }
+.welcome-copy .journey-resume { border: 0; margin: 0 0 16px; padding: 8px 18px; border-radius: 12px; background: var(--ink); color: var(--paper); }
+.welcome-copy .journey-resume :is(svg,small) { color: inherit; }
+.welcome-art {
+  display: block; position: relative; isolation: isolate; aspect-ratio: 1.78;
+  width: 100%; container-type: inline-size;
+}
+.welcome-art img {
+  position: absolute; pointer-events: none; user-select: none;
+  filter: drop-shadow(.55cqi .9cqi .6cqi var(--shadow));
+}
+.cut-sky { width: 85%; right: 3%; top: 11%; }
+.cut-stars { display: none; top: 0; width: 84%; left: 7%; }
+.cut-hills { left: 0; width: 100%; height: 66%; bottom: 13%; }
+.cut-servant-1 { left: 21%; height: 61%; bottom: 8%; }
+.cut-servant-2 { left: 39%; height: 62%; bottom: 7%; }
+.cut-servant-3 { left: 56%; height: 58%; bottom: 7%; }
+.cut-master { height: 67%; right: 8%; bottom: 7%; }
+.cut-sprig-left { width: 22%; left: -1%; bottom: 5%; transform: rotate(12deg); }
+.cut-sprig-right { width: 22%; right: 15%; bottom: -1%; transform: rotate(-8deg); }
+html[data-theme=dark] .cut-sky { display: none; }
+html[data-theme=dark] .cut-stars { display: block; }
+html[data-theme=dark] .cut-hills { filter: brightness(.77) saturate(.82); }
+.storybook-path {
+  --stitch: color-mix(in srgb, var(--linen) 43%, transparent);
+  --focus: var(--wheat);
+  position: relative; isolation: isolate; padding: clamp(24px,3vw,42px) clamp(24px,4vw,64px) 14px;
+  background: linear-gradient(rgb(35 39 92 / 64%) 0 0), var(--ink) url(/story/grain.webp); background-blend-mode: normal, soft-light;
+  color: var(--paper); border-radius: 10px 24px 17px 14px;
+  box-shadow: 0 4px var(--linen), 0 9px var(--ink), 3px 14px 18px var(--shadow);
+}
+.storybook-path::before {
+  content: ""; position: absolute; top: -5px; right: 3.5%; width: clamp(20px,2.4vw,35px); height: clamp(36px,4.2vw,60px);
+  background: var(--berry) url(/story/grain.webp); background-blend-mode: soft-light;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%);
+}
+.book-summary { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: clamp(18px, 3vw, 50px); padding-right: 5%; }
+.book-summary h2 { font: 760 clamp(1.85rem,3.15vw,3rem)/1.05 var(--display); letter-spacing: -.025em; color: inherit; margin: 0; }
+.book-summary span { display: block; margin-top: 5px; font-size: 1.05rem; color: var(--linen); }
+.book-summary p { margin: 0; font: 450 clamp(.98rem,1.4vw,1.15rem)/1.58 var(--reading); text-wrap: balance; }
+.open-chapter {
+  width: fit-content; gap: 10px; min-height: 50px; padding: 8px 17px;
+  background: var(--paper); color: var(--ink); border-radius: 16px 13px 15px 11px;
+  font: 720 1.18rem/1.1 var(--display);
+}
+.open-chapter:hover { background: var(--wheat); }
+.chapter-path {
+  position: relative; list-style: none; display: grid; grid-template-columns: repeat(5,1fr);
+  margin: clamp(20px,2.6vw,36px) 0 8px; padding: 0;
+}
+.chapter-path::before { content: ""; position: absolute; z-index: -1; top: 23px; inset-inline: 10%; border-top: 2px dashed var(--stitch); }
+.chapter-path :is(a,.chapter-locked) { display: grid; justify-items: center; text-align: center; color: inherit; }
+.chapter-medal {
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  font: 770 1.5rem/1 var(--display); background: var(--wheat); color: var(--ink);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 16%), 0 0 0 5px var(--ink);
+}
+.chapter-medal svg { width: 20px; height: 20px; }
+.chapter-locked .chapter-medal { background: var(--ink); border: 2px solid var(--stitch); color: var(--linen); }
+.chapter-path b { margin-top: .55em; font-size: clamp(1rem,1.65vw,1.4rem); line-height: 1.2; text-wrap: balance; }
+.chapter-path small { color: var(--linen); font-size: .95rem; line-height: 1.5; }
+.chapter-path a small { color: var(--wheat); }
+.chapter-path a:hover small { text-decoration: underline; }
+.storybook-path .tale-replay { display: flex; width: fit-content; margin: 6px auto 0; font-size: 1.05rem; color: var(--paper); font-weight: 600; }
+.storybook-path .tale-replay svg { width: 18px; }
+.paper-home .journey-verse-link { margin-top: clamp(46px,6vw,86px); }
+.paper-home .journey-verse-link strong, .paper-home .journey-study-title h2 { font: 730 clamp(1.8rem,3.8vw,3rem)/1.1 var(--display); }
+.paper-home .journey-study-progress dd { font-weight: 680; }
+.paper-home .journey-study-links :is(button,a) { font: 640 1.06rem/1.25 var(--display); }
+.result-story {
+  display: flex; align-items: center; gap: 18px; color: var(--paper);
+  background: var(--ink) url(/story/grain.webp); background-blend-mode: soft-light;
+  padding: 16px 24px; margin-block: 16px; border-radius: 12px 19px 16px 15px; font-family: var(--display);
+}
+.result-story img { transform: rotate(-7deg); flex: none; filter: drop-shadow(2px 3px 3px var(--shadow)); }
+.result-story b, .result-story small { display: block; }
+.result-story b { font-size: 1.26rem; line-height: 1.15; }
+.result-story small { font-size: 1rem; line-height: 1.3; margin-top: 5px; }
+.result-story strong { display: inline-flex; align-items: center; margin-left: auto; gap: 6px; white-space: nowrap; color: var(--wheat); font-size: 1.1rem; }
+.result-story strong svg { width: 20px; height: 20px; }
+.result-story.is-new b { color: var(--wheat); }
+/* Keep transient notices away from the newly unlocked link and story controls. */
+body:has(.result-story.is-new) .toast, body.story-view .toast {
+  top: calc(var(--sat) + var(--top-height) + 4px); bottom: auto;
+  width: max-content; max-width: 90vw; pointer-events: none;
+}
+@media (max-width: 900px) {
+  .book-summary { grid-template-columns: 1fr auto; gap: 8px; }
+  .book-summary p { grid-column: 1 / -1; }
+  .open-chapter { grid-area: 1/2; font-size: 1rem; }
+  .welcome-copy h1 { font-size: 8.8vw; }
+  .welcome-invite { font-size: 1rem; }
+}
+@media (max-width: 720px) {
+  .paper-welcome { grid-template-columns: 1fr; text-align: center; padding: 24px 0 16px; gap: 18px; }
+  .welcome-copy h1 { font-size: clamp(2.2rem,10.7vw,4.6rem); letter-spacing: -.04em; line-height: 1; }
+  .welcome-copy br { display: none; }
+  .contest-year { margin-bottom: 5px; font-size: 1rem; }
+  .welcome-invite { margin: 8px auto 14px; max-width: 100%; font-size: .94rem; text-wrap: balance; }
+  .welcome-copy .journey-resume { margin-inline: auto; text-align: left; }
+  .welcome-actions { justify-content: center; gap: 4px 18px; }
+  .welcome-actions .tale-cta { min-height: 50px; font-size: 1.12rem; padding-inline: 1em; }
+  .welcome-link { font-size: 1rem; }
+  .welcome-art { width: min(100%, 460px); margin-inline: auto; }
+  .storybook-path { margin-inline: -2vw; padding: 22px 4vw 8px; text-align: center; }
+  .book-summary { grid-template-columns: 1fr; gap: 8px; padding: 0; }
+  .book-summary h2 { font-size: clamp(1.7rem,7.8vw,2.1rem); }
+  .book-summary span { font-size: .97rem; margin: 2px 0 0; }
+  .book-summary p { font-size: .92rem; line-height: 1.4; }
+  .open-chapter { grid-area: auto; margin: 2px auto 0; min-height: 44px; }
+  .chapter-path { margin: 16px -2vw 0; }
+  .chapter-medal { width: 36px; height: 36px; font-size: 1.2rem; }
+  .chapter-path::before { top: 18px; }
+  .chapter-medal svg { width: 17px; height: 17px; }
+  .chapter-path b, .chapter-path small { font-size: clamp(.74rem,3.35vw,.94rem); }
+  .chapter-path a, .chapter-locked { grid-template-rows: 36px auto 1fr; }
+  .chapter-path a { min-height: 64px; }
+  .result-story { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; padding: 16px; }
+  .result-story img { grid-row: span 2; }
+  .result-story strong { margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-art img { transition: translate .32s ease; }
+  .welcome-art:is(:hover,:focus-visible) .cut-master { translate: 6% -3%; }
+  .welcome-art:is(:hover,:focus-visible) .cut-servant-1 { translate: -5% -3%; }
+}

@@ -23,12 +23,12 @@
     cover.fetchPriority = 'high';
     document.head.append(cover);
   } else if (!location.hash || location.hash === '#acasa') {
-    const coin = document.createElement('link');
-    coin.rel = 'preload';
-    coin.as = 'image';
-    coin.href = '/img/journey-coin.webp';
-    coin.fetchPriority = 'high';
-    document.head.append(coin);
+    const landscape = document.createElement('link');
+    landscape.rel = 'preload';
+    landscape.as = 'image';
+    landscape.href = '/story/hills.webp';
+    landscape.fetchPriority = 'high';
+    document.head.append(landscape);
   }
 </script>
 <script src="/js/theme.js"></script>
@@ -74,7 +74,8 @@
 <script src="/js/data/apocalipsa.js?v=2026.12.15-1"></script>
 <script src="/js/data/ghid_meta.js?v=2026.12.15-1"></script>
 <script src="/js/engine.js?v=2026.12.15-1"></script>
-<script src="/js/app.js?v=2026.12.15-1"></script>
+<script src="/js/story-progress.js"></script>
+<script src="/js/app.js?v=2026.12.18-2"></script>
 <script type="module" src="/src/visual/journey.js"></script>
 </body>
 </html>
