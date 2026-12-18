@@ -234,7 +234,7 @@ function mount(root, signal) {
         const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
         if (!gl) return;
         gl.getExtension('WEBGL_lose_context')?.loseContext();
-        motion = connectMotion(root, life, show, initial);
+        motion = connectMotion(root, life, show, current >= .55 ? page : 0);
         const { mountBook } = await import('./book.jsx');
         if (life.aborted) return;
         player = mountBook(find('.tale-canvas'), { signal: life, night: isNight(), progress: clamp((current - .29) / .71),
