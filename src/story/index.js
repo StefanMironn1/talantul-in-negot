@@ -1,4 +1,5 @@
 import './story.css';
+import { chapters, spread } from './chapters.js';
 import { picture } from './picture.js';
 import { soundEffects } from './sound.js';
 
@@ -21,7 +22,7 @@ const isNight = () => document.documentElement.dataset.theme === 'dark';
 function mount(root, signal) {
   const find = s => root.querySelector(s);
   const on = (el, event, fn, options) => el?.addEventListener(event, fn, { ...options, signal });
-  const destination = find('.tale-skip').getAttribute('href');
+
   const bar = find('.tale-bar');
   const frame = document.createElement('div');
   frame.className = 'tale-frame';
@@ -61,7 +62,7 @@ function mount(root, signal) {
         <figure><blockquote>„Unuia i-a dat cinci talanți, altuia doi și altuia unul”</blockquote><figcaption>Matei 25:15, VDC</figcaption></figure>
         <div class="tale-actions">
           <button type="button" class="tale-icon" data-close title="Înapoi la copertă" aria-label="Înapoi la copertă">${icon('back')}</button>
-          <a class="tale-cta" href="${destination}">Mergi la teste ${icon('next')}</a>
+          <span data-number></span><button class="tale-cta" data-forward></button><a class="tale-cta" data-all href="#teste">Vezi toate testele</a>
         </div>
       </div>
     </section>`;
@@ -106,7 +107,44 @@ function mount(root, signal) {
   on(window, 'talant:theme', theme);
   on(soundBtn, 'click', () => { sound.toggle(); toggleSound(); });
 
+  let page = 1;
+  const layer = document.createElement('div');
+  layer.className = 'spread';
+  stage.append(layer);
+  const forward = find('[data-forward]');
+  const back = find('[data-close]');
+  function chapter(n) {
+    clearInterval(timer);
+    last?.classList.remove('counting');
+    page = n;
+    const [,copy,hint,quote,verse] = chapters[n];
+    find('#tale-chapter').textContent = chapters[n][0];
+    find('.departure-heading p').textContent = copy;
+    status.textContent = hint;
+    find('blockquote').textContent = '„'+quote+'”';
+    find('figcaption').textContent = 'Matei 25:'+verse+', VDC';
+    find('[data-number]').textContent = n+' / 5';
+    tool(back,'back',n===1?'Înapoi la copertă':chapters[n-1][0]);
+    forward.hidden = n===5;
+    find('[data-all]').hidden = n!==5;
+    forward.innerHTML = (chapters[n+1]?.[0] || '') + icon('next');
+    stage.dataset.page = n;
+    layer.innerHTML = n===1 ? '' : spread(n);
+    if (!staticOnly && n>1) {
+      layer.animate([{transform:'perspective(900px) rotateY(-65deg)',opacity:0}, {transform:'none',opacity:1}],{duration:470,easing:'ease-out'});
+    }
+  }
+  chapter(1);
+  on(layer,'click',e=>{
+    const button = e.target.closest('[data-answer]');
+    if (!button) return;
+    button.classList.toggle('lifted');
+    status.textContent = page===3 && !button.classList.contains('lifted') ? chapters[3][2] : button.dataset.answer;
+    sound.coin(1);
+  });
   function show(progress) {
+    const n = Math.max(1,Math.min(5,Math.round(progress)));
+    if (page!==n) chapter(n);
     current = clamp(progress);
     if (current > 0) illustrate();
     const opening = clamp(current / .64);
@@ -121,14 +159,14 @@ function mount(root, signal) {
     scene.inert = !visible;
     frame.classList.toggle('is-open', visible);
     player?.progress(fold);
-    if (focusAfter !== null && Math.abs(current - focusAfter) < .02) {
+    if (focusAfter !== null && Math.abs(progress - focusAfter) < .02) {
       find(focusAfter ? '#tale-chapter' : '[data-open]').focus({ preventScroll: true });
       focusAfter = null;
     }
   }
 
   async function turn(open) {
-    const desired = open ? 1 : 0;
+    const desired = Number(open);
     sound.flip();
     if (open && prepare) {
       // Give a cold connection a short head start without making navigation wait.
@@ -141,7 +179,8 @@ function mount(root, signal) {
   }
   on(find('[data-open]'), 'click', () => turn(true));
   on(find('.tale-book'), 'click', () => turn(true));
-  on(find('[data-close]'), 'click', () => turn(false));
+  on(back, 'click', () => turn(page-1));
+  on(forward, 'click', () => turn(Math.min(5,page+1)));
   on(document, 'keydown', e => { if (e.key === 'Escape' && current > 0) turn(false); });
 
   function count(bag, i) {
@@ -173,7 +212,7 @@ function mount(root, signal) {
     const useStatic = reduced.matches || !!navigator.connection?.saveData || !window.WebGL2RenderingContext;
     if (staticOnly === useStatic) return;
     staticOnly = useStatic;
-    const initial = current >= .55 ? 1 : 0;
+    const initial = current >= .55 ? page : 0;
     stopEffects?.abort();
     stopEffects = new AbortController();
     const life = stopEffects.signal;
@@ -195,7 +234,7 @@ function mount(root, signal) {
         const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
         if (!gl) return;
         gl.getExtension('WEBGL_lose_context')?.loseContext();
-        motion = connectMotion(root, life, show, current);
+        motion = connectMotion(root, life, show, initial);
         const { mountBook } = await import('./book.jsx');
         if (life.aborted) return;
         player = mountBook(find('.tale-canvas'), { signal: life, night: isNight(), progress: clamp((current - .29) / .71),

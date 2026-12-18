@@ -369,7 +369,7 @@ function pageHome() {
     [I.check, "Alege primul test", `Găsește testele potrivite pentru tine în cele ${CATS.length} categorii de vârstă.`, "Vezi testele", "#teste"]
   ];
   const newsKey = "tin_news_set2";
-  content.innerHTML = `<div class="page journey-home">
+  content.innerHTML = `<div class="page journey-home paper-home">
     <section class="journey-hero" aria-labelledby="journey-title">
       <div class="journey-intro"><h1 id="journey-title">Talantul <em>în Negoț</em></h1>
         <p class="journey-lead"><b>Concursul Biblic 2027</b><br>Pregătește-te cu ${TOTAL} de teste, ghid pe capitole și exerciții de memorare.</p>
@@ -377,10 +377,10 @@ function pageHome() {
         <a href="#poveste" class="tale-replay">${I.book} Revezi povestea</a>
         ${resumed}
       </div>
-      <div class="journey-art" aria-hidden="true"><div class="journey-coin-fallback"></div><div class="journey-canvas" data-journey-scene></div></div>
+      <a class="paper-home-art" href="#poveste" aria-label="Deschide Cartea talanților"><img alt="" src="/story/hills.webp"><img alt="" src="/story/servant-1.webp"><img alt="" src="/story/servant-2.webp"><img alt="" src="/story/servant-3.webp"><img alt="" src="/story/sprig-left.webp"><img alt="" src="/story/sprig-right.webp"></a>
     </section>
     <section class="journey-story" aria-labelledby="journey-story-title">
-      <div class="journey-story-head"><h2 id="journey-story-title">Drumul talantului</h2><p>De la primul capitol la primul test.</p></div>
+      <div class="journey-story-head"><h2 id="journey-story-title">Cum te pregătești</h2><p>De la primul capitol la primul test.</p></div>
       <ol class="journey-stops" data-journey-stops>${steps.map(([icon, title, copy, label, href]) => `<li><span class="journey-stop-symbol" aria-hidden="true">${icon}</span><div><h3>${title}</h3><p>${copy}</p><a href="${href}">${label}</a></div></li>`).join("")}</ol>
     </section>
     <a class="journey-verse-link" href="#versetul-zilei"><span><strong>Versetul zilei</strong><small>${esc(vd.ref)} · Cornilescu, VDC</small></span>${I.next}</a>

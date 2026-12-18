@@ -1,5 +1,5 @@
 // Service worker: aplicația merge și fără internet, iar la fiecare deschidere ia versiunea nouă de pe server.
-const CACHE = "talantul-v30";
+const CACHE = "talantul-v31";
 const CORE = [
   "./", "index.html", "css/app.css", "css/system.css", "css/journey.css", "css/library.css", "css/journey-test.css", "css/journey-board.css",
   "js/theme.js", "js/config.js", "js/engine.js", "js/app.js", "js/data/bank_sam.js", "js/data/bank_nt.js",
