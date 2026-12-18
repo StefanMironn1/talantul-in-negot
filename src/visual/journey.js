@@ -11,10 +11,22 @@ function syncJar() {
   jarTarget = target;
   if (!target || !motion.matches || navigator.connection?.saveData || !window.WebGL2RenderingContext) return;
   jarLife = new AbortController();
-  const { signal } = jarLife;
-  import('../story/jar.js').then(({ mountJar }) => {
-    if (!signal.aborted && target.isConnected) mountJar(target, signal);
-  }).catch(() => { if (!signal.aborted) jarLife.abort(); });
+  const life = jarLife;
+  const { signal } = life;
+  // Keep the illustrated balance visible until the player interacts with the village.
+  let started = false;
+  function loadJar() {
+    if (started || signal.aborted) return;
+    started = true;
+    import('../story/jar.js').then(({ mountJar }) => {
+      if (!signal.aborted && target.isConnected) mountJar(target, signal);
+    }).catch(() => life.abort());
+  }
+  const village = target.closest('.hamlet');
+  for (const event of ['pointerdown', 'keydown', 'focusin']) {
+    village.addEventListener(event, loadJar, { signal, once: true, passive: true });
+  }
+  target.addEventListener('pointerenter', loadJar, { signal, once: true, passive: true });
 }
 
 let currentHero;

@@ -122,7 +122,11 @@
       get("b[data-balance]").textContent = label(balance);
       get("[data-count]").textContent = all ? "Toate cele 24 de case sunt gata!" : `${levelCount}/8 case aici · ${count}/24 pentru premiu`;
       get("[data-totals]").textContent = `${label(earned)} în total · ${spent} pentru case`;
-      get("[data-jar]").dataset.balance = balance;
+      const pot = get("[data-jar]");
+      pot.dataset.balance = balance;
+      const image = pot.querySelector("img");
+      const source = balance > 0 ? "/img/talents-jar-full.webp" : "/img/talents-jar.webp";
+      if (image.getAttribute("src") !== source) image.src = source;
       buttons.forEach((b, i) => {
         const h = houses[level * 8 + i];
         const built = !!paid[h.id];

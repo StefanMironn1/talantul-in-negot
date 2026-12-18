@@ -22,7 +22,7 @@
     cover.imageSizes = '(max-width: 640px) 220px, 490px';
     cover.fetchPriority = 'high';
     document.head.append(cover);
-  } else if (!location.hash || location.hash === '#acasa') {
+  } else if (!location.hash || location.hash === '#acasa' || location.hash === '#sat') {
     const landscape = document.createElement('link');
     landscape.rel = 'preload';
     landscape.as = 'image';
