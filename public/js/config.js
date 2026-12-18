@@ -1,5 +1,5 @@
 // Configurare generală. Cheia de mai jos este cheia PUBLICĂ (anon) a Supabase:
-// ea poate sta în site; baza de date permite doar funcțiile pentru clasament.
+// ea poate sta în site; registrul verifică separat dreptul de a confirma premiile.
 window.CONFIG = {
   version: "2026.12.15-1",
   appName: "Talantul în Negoț",

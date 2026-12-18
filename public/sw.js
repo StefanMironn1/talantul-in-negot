@@ -1,8 +1,8 @@
 // Service worker: aplicația merge și fără internet, iar la fiecare deschidere ia versiunea nouă de pe server.
-const CACHE = "talantul-v34";
+const CACHE = "talantul-v35";
 const CORE = [
   "./", "index.html", "css/app.css", "css/system.css", "css/journey.css", "css/library.css", "css/journey-test.css", "css/journey-board.css", "css/village.css",
-  "js/theme.js", "js/config.js", "js/engine.js", "js/story-progress.js", "js/talents.js", "js/village.js", "js/app.js", "js/data/bank_sam.js", "js/data/bank_nt.js",
+  "js/theme.js", "js/config.js", "js/engine.js", "js/story-progress.js", "js/talents.js", "js/prizes.js", "js/village.js", "js/app.js", "js/data/bank_sam.js", "js/data/bank_nt.js",
   "js/data/bank_extra.js", "js/data/bank_extra2.js", "js/data/verses.js", "js/data/apocalipsa.js", "js/data/ghid_meta.js",
   "manifest.webmanifest", "icons/icon-192.png", "img/logo-mark.svg", "img/agape-full.svg", "img/agape-full-dark.svg", "img/logo-mark-white.svg", "img/talents-jar.webp", "img/talents-jar-full.webp"
 ];

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://afndlvxtmlbihztvvmci.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Predarea premiilor · Satul meu</title>
+  <link rel="stylesheet" href="/fonts/story.css">
+  <link rel="stylesheet" href="/css/premii.css">
+  <script defer src="/js/config.js"></script>
+  <script defer src="/js/prizes.js"></script>
+  <script defer src="/js/premii.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/story/house-8.webp" alt="">
+      <div><p>Satul meu · Organizator</p><h1>Predarea premiilor</h1></div>
+    </header>
+    <p id="locked">Deschide invitația privată pe telefonul organizatorului.</p>
+    <form hidden autocomplete="off">
+      <label for="ticket">Numărul premiului</label>
+      <p id="source">Cele 8 cifre de pe ecranul copilului.</p>
+      <input id="ticket" inputmode="numeric" pattern="[0-9]{4} ?[0-9]{4}" maxlength="9" required placeholder="0000 0000" aria-describedby="source">
+      <label for="person">Numărul copilului din listă</label>
+      <p id="roster">Folosește aceeași listă numerotată pentru toate grupele, chiar dacă se schimbă telefonul.</p>
+      <input id="person" inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" required placeholder="Ex. 23" aria-describedby="roster">
+      <div id="result" role="status" aria-live="polite"></div>
+      <button id="submit" type="submit">Verifică premiul</button>
+      <button id="again" type="button" hidden>Altă verificare</button>
+    </form>
+  </main>
+</body>
+</html>

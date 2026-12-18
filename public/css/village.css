@@ -257,3 +257,16 @@ html[data-theme=dark] .hamlet-map:not([data-level="0"]) .hamlet-land { filter:br
   .hamlet [data-count] { font-size:.82rem }
   .hamlet-choice { grid-template-columns:45px 1fr;padding:12px }
 }
+
+.prize-dialog [data-ticket] {
+  padding:10px 8px;border-block:1px dashed var(--v-wheat);
+  color:var(--v-wheat);font:700 1.24rem/1.25 var(--v-font);
+  font-variant-numeric:tabular-nums;letter-spacing:.025em;
+}
+@media(max-height:740px) {
+  .prize-dialog { padding:16px }
+  .prize-art { max-width:205px;margin:auto;padding-top:7% }
+  .prize-dialog h2 { font-size:2rem }
+  .prize-dialog p { margin:10px 0;font-size:.96rem }
+  .prize-dialog button { margin-top:14px }
+}

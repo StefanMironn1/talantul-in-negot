@@ -1,6 +1,8 @@
 (() => {
   "use strict";
   const {houses, label, wallet, build, levels, villageKey, prefix} = window.TIN_TALENTS;
+  const prizes = window.TIN_PRIZES;
+  const prizeLabel = () => prizes.delivered() ? "Premiu ridicat" : "Vezi premiul";
   const cut = (name, cls = "") => `<img alt="" class="${cls}" src="/story/${name}.webp">`;
   const coin = cut("coin", "talent-gold");
   const jar = `<img alt="" src="/img/talents-jar.webp" width="100" height="100">`;
@@ -8,7 +10,7 @@
   function shortcut() {
     const {balance,count} = wallet();
     return `<a class="village-link" href="#sat">${cut("house-1","village-thumb")}
-      <span><b>Satul meu</b><small>${count === houses.length ? "Vezi premiul" : count + " din " + houses.length + " de case"}</small></span>
+      <span><b>Satul meu</b><small>${count === houses.length ? prizeLabel() : count + " din " + houses.length + " de case"}</small></span>
       <span class="talent-balance">${coin}${label(balance)}</span></a>`;
   }
 
@@ -21,12 +23,12 @@
   function result(earned, animate) {
     const {balance, paid, count, unavailable} = wallet();
     const next = houses.find(h => !paid[h.id]);
-    const tip = unavailable ? "Activează stocarea locală pentru a păstra talanții." : !next ? "Ai construit toate casele. Vezi premiul!" : balance >= next.cost ?
+    const tip = unavailable ? "Activează stocarea locală pentru a păstra talanții." : !next ? "Ai construit toate casele. " + prizeLabel() + "." : balance >= next.cost ?
       "Ai destui talanți pentru o casă." : `Îți mai trebuie ${label(next.cost - balance)} pentru următoarea casă.`;
     return `<a href="#sat" class="village-result">
       <span class="talent-pot${animate && earned ? " is-dropping" : ""}" aria-hidden="true">${jar}${coin}</span>
       <span><b>${label(balance)} în borcan</b><small>${tip}</small></span>
-      <strong>${next ? "Satul meu" : "Vezi premiul"} · ${count}/${houses.length} <span aria-hidden="true">→</span></strong>
+      <strong>${next ? "Satul meu" : prizeLabel()} · ${count}/${houses.length} <span aria-hidden="true">→</span></strong>
     </a>`;
   }
 
@@ -88,18 +90,20 @@
           <div class="hamlet-school">${resume}<a class="hamlet-study" href="${tests}">${resume ? "Alege alt test" : "Începe un test"} <span aria-hidden="true">→</span></a></div>
         </div>
         <footer class="hamlet-note"><p>Fiecare răspuns corect îți aduce un talant. Alege o casă și apasă „Construiește”.</p>
-          <p data-totals></p><p>Deschizi următorul nivel după 8 case. Construiește toate cele 24 de case pentru a primi un premiu.</p><p>Satul și talanții se păstrează în acest browser.</p></footer>
+          <p data-totals></p><p>Deschizi următorul nivel după 8 case. Construiește toate cele 24 de case pentru a primi un premiu.</p><p>Satul și talanții se salvează automat în acest browser. Folosește același dispozitiv.</p></footer>
       </section>
       <dialog class="prize-dialog" aria-labelledby="prize-heading">
         <div class="prize-art" aria-hidden="true">${cut("stars")}${cut("house-1")}${cut("house-8")}${cut("house-3")}</div>
         <p>3 niveluri · 24 de case construite</p>
         <h2 id="prize-heading">Ai câștigat un premiu!</h2>
-        <p>Vino personal la <b>${window.CONFIG.author}</b> și arată-i acest ecran ca să îți revendici premiul.</p>
+        <p data-instructions>Vino personal la <b>${window.CONFIG.author}</b> și arată-i acest ecran ca să îți revendici premiul.</p>
+        <div data-ticket role="status" aria-live="polite"></div>
         <form method="dialog"><button autofocus>Înapoi la sat</button></form>
       </dialog>`;
 
+    const openPrize = prizes.watch(get(".prize-dialog"), signal, () => draw());
     function prize() {
-      if (wallet().count === houses.length) get(".prize-dialog").showModal();
+      if (wallet().count === houses.length) openPrize();
     }
     function draw(message = "") {
       const state = wallet();
@@ -109,7 +113,7 @@
       const levelCount = houses.filter(h => h.level === level && paid[h.id]).length;
       const next = get(".hamlet-next");
       next.hidden = !all && level >= state.level;
-      next.textContent = all ? "Vezi premiul tău" : "Continuă în " + (levels[level+1]?.title || "") + " →";
+      next.textContent = all ? (prizes.delivered() ? "Premiu ridicat" : "Vezi premiul tău") : "Continuă în " + (levels[level+1]?.title || "") + " →";
       el.querySelectorAll("[data-world]").forEach((btn, i) => {
         btn.disabled = i > state.level;
         btn.setAttribute("aria-pressed", String(i === level));

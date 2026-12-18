@@ -1,0 +1,40 @@
+:root {
+  color-scheme:light dark;
+  --canvas:#efe3c4;--paper:#fff8e6;--ink:#23275c;--soft:#52526b;
+  --sun:#f4b93e;--night:#23275c;--ok:#285e3b;--warn:#983129;
+  --edge:#837658;--shadow:#35251722;
+}
+@media (prefers-color-scheme:dark) {
+  :root {--canvas:#10152c;--paper:#202747;--ink:#fff5da;--soft:#d1cee1;
+    --ok:#a5e2a8;--warn:#ffb8a2;--edge:#aaa5be}
+}
+* { box-sizing:border-box }
+body {
+  margin:0;padding:20px 14px;min-height:100svh;display:grid;place-items:center;
+  color:var(--ink);background:var(--canvas) url(/story/grain.webp);background-blend-mode:soft-light;
+  font:500 1.05rem/1.35 "Baloo 2",system-ui,sans-serif;
+}
+main {
+  width:min(100%,460px);background:var(--paper);border-radius:26px 18px 22px 14px;
+  padding:clamp(18px,5vw,32px);box-shadow:0 10px 24px var(--shadow);
+}
+header {display:flex;gap:14px;align-items:center;padding-bottom:18px;border-bottom:1px dashed var(--edge)}
+img {width:22%;height:auto}
+h1 {font-size:clamp(1.63rem,6.6vw,2rem);line-height:1.04;margin:2px 0}
+p {color:var(--soft);margin:0 0 8px}
+header p {font-size:.98rem;margin:0;font-weight:600}
+#locked,label {display:block;margin:20px 0 3px;font-weight:700;font-size:1.18rem}
+[hidden] {display:none!important}
+input,button {
+  background:transparent;font:inherit;width:100%;border:1px solid var(--edge);color:inherit;
+  border-radius:12px;padding:10px 14px;font-weight:700;font-size:1.2rem;
+}
+input {letter-spacing:.08em;font-variant-numeric:tabular-nums}
+input::placeholder {letter-spacing:normal;color:var(--soft);opacity:1;font-weight:500}
+button {border:none;margin-top:18px;background:var(--sun);color:var(--night);cursor:pointer}
+button:disabled {opacity:.72}
+#again {background:transparent;color:inherit;margin-top:8px;text-decoration:underline}
+:focus-visible {outline:3px solid var(--ink);outline-offset:3px}
+#result:not(:empty) {border-left:4px solid;padding-left:12px;margin:20px 0 8px;font-weight:700}
+[data-tone=bad] {color:var(--warn)}
+[data-tone=good] {color:var(--ok)}
