@@ -295,7 +295,7 @@ function testCard(cat, t, h) {
   return `<button class="card tcard" data-cat="${cat}" data-n="${t.n}">
     <div class="top-l"><span class="tag">${esc(c.short)}</span>${diffHtml(t.lvl)}</div>
     <div><div class="no">${t.book ? "Testul " + t.number : examName(t)}</div><div class="ttl">${t.book ? esc(t.book) : t.set === 3 ? "1 și 2 Samuel · " + esc(c.ntName) : t.seg >= 0 ? esc(SEGS[t.seg].label) : "Recapitulare"}</div></div>
-    <div class="meta"><span>${I.q}31 de întrebări</span><span>${t.book ? I.book + "O carte" : I.clock + "60 min"}</span><span>${t.book ? "" : I.book}${t.book ? "" : t.set === 3 ? "Testul " + t.n : t.seg >= 0 ? esc(c.ntName) : t.books.length === 3 ? "Toate cele 3 cărți" : esc(t.books.join(" · "))}</span></div>
+    <div class="meta"><span>${I.q}31 de întrebări</span><span>${t.book ? I.book + (t.set === 5 ? "Întrebări noi" : "O carte") : I.clock + "60 min"}</span><span>${t.book ? "" : I.book}${t.book ? "" : t.set === 3 ? "Testul " + t.n : t.seg >= 0 ? esc(c.ntName) : t.books.length === 3 ? "Toate cele 3 cărți" : esc(t.books.join(" · "))}</span></div>
     <div class="pr"><span class="tr"><i style="width:${r ? r.best : 0}%"></i></span><span>${r ? r.best + " p" : going ? "în curs" : "nou"}</span></div>
   </button>`;
 }
@@ -574,7 +574,7 @@ function pageCat(id, tab = "carte1") {
       return link("carte" + (i+1), `<span class="book-token" aria-hidden="true">${I.book}</span>
         <span><strong>${esc(name)}</strong><small>${completed(list)} din ${list.length} teste</small></span>`);
     }).join("")}</nav>
-    ${section(esc(names[bookIndex]),"Toate întrebările și versetele sunt din aceeași carte.")}
+    ${section(esc(names[bookIndex]),`<button class="new-book-test" id="newBookTest">Testul 6 · Întrebări noi ${I.next}</button>`)}
     ${cards(pool)}`;
   } else if (tab === "simulari") {
     pool = tests.filter(t=>t.set===3);
@@ -598,6 +598,7 @@ function pageCat(id, tab = "carte1") {
         <div class="vitem"><b>TRADUCEREA</b><div>Pentru concurs se folosește traducerea Dumitru Cornilescu revizuită ortografic de Societatea Biblică din România, Oradea, Metanoia. <a href="https://talantulinnegot.com/fisiere/bibliografie-2027" target="_blank" rel="noopener">Bibliografia oficială 2027</a></div></div></div></div>`;
     }
   bindCards(body);
+  if (bookIndex >= 0) $("#newBookTest").onclick = () => startFlow(id, pool.find(t => t.set === 5).n);
   if (pool.length) $("#rnd").onclick = () => {
     const unfinished = pool.filter(t => !h[id + ":" + t.n]);
     const choices = unfinished.length ? unfinished : pool;
@@ -1085,8 +1086,8 @@ function pageResult() {
   renderNav(L.cat); topbar({back: home, title: `Rezultat · ${esc(tName)}`, sub: esc(c.name)});
   const [m1, m2] = message(score), [vr, vt] = pickVerse(score, L.cat + L.n + score);
   const all = L.items.map((it, i) => ({it, i, r: L.sc.res[i]})), wrong = all.filter(x => x.r.pts < x.r.max);
-  const next = !V && testsFor(L.cat)[L.n];
-  const nextN = next && seriesTab(next) === seriesTab(test) ? L.n + 1 : null, nItems = V ? 10 : 31, corr = correctCount(L);
+  const next = !V && testsFor(L.cat).find(t => seriesTab(t) === seriesTab(test) && t.n > L.n);
+  const nextN = next ? next.n : null, nItems = V ? 10 : 31, corr = correctCount(L);
   const rows = V ? [{n: "Răspunsuri corecte", s: "10 întrebări × 10 p", p: score, m: 100}] : SECTIONS.map(s => ({n: `${s.roman}. ${s.short}`, s: `${s.n} itemi × ${s.per} p`, p: L.sc.per[s.k], m: L.sc.max[s.k]}));
   const fresh = S.resultFresh;
   S.resultFresh = false;

@@ -101,6 +101,14 @@
 }
 .book-token svg { width:21px;height:21px }
 .book-picker a:not([aria-current]) .book-token { background:var(--fill);color:var(--text-2) }
+.new-book-test {
+  display:inline-flex; align-items:center; gap:5px; min-height:44px;
+  background:transparent; color:var(--text); border:0; padding:0;
+  font:inherit; font-weight:650; text-align:left; cursor:pointer;
+  text-decoration:underline; text-underline-offset:4px;
+}
+.new-book-test svg { width:16px; height:16px; flex:none }
+.new-book-test:hover { color:var(--text-2) }
 .category-content .study-head { align-items:center;margin-top:30px }
 #fBook { margin-block:12px }
 #fBook[hidden] { display:none }

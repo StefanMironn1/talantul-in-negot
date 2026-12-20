@@ -1,6 +1,14 @@
 # Talantul în Negoț 2027 · Analiza testelor
 
-## Testele pe cărți și simulările de concurs
+## Testul 6 · Întrebări noi pe fiecare carte
+
+Fiecare categorie are acum 63 de teste. Sunt 18 pe cărți, 10 simulări și 35 în arhivă, în total 504 pentru cele opt categorii. Primele 60 ale fiecărei grupe au rămas neschimbate. Identificatorii 61, 62 și 63 corespund testului 6 din 1 Samuel, 2 Samuel și epistola grupei. Cele 7 teste originale sunt disponibile în 24 de locuri, fiindcă mai multe grupe studiază aceleași cărți.
+
+Am scris 70 de afirmații, 70 de grile cu un răspuns, 21 de grile cu răspunsuri multiple și 7 exerciții de asociere cu câte 5 perechi. Aceste 168 de exerciții sunt distincte de cele 2.251 din banca anterioară. Unele pasaje și personaje reapar, îndeosebi în Iuda, unde toate cele 25 de versete aveau deja întrebări. Pentru ordonare am ales încă 21 de versete din textul local, diferite de cele folosite în primele cinci teste pe carte.
+
+Am verificat enunțurile și cheile de răspuns în [VDCC, modulul SWORD](https://biblia.pentruviata.ro/bib_module.php). În cele 224 de versete distincte folosite de testele noi, textul local VDC și cel VDCC au aceleași cuvinte după uniformizarea majusculelor, diacriticelor și punctuației. Testele automate compară amprenta pasajelor locale cu cea a selecției verificate în VDCC. Această verificare protejează textul de modificări ulterioare. Sensul întrebărilor și al variantelor de răspuns a fost verificat prin citirea pasajelor.
+
+## Etapa anterioară · Testele pe cărți și simulările de concurs
 
 Fiecare dintre cele 8 categorii are acum 60 de teste, în total 480. „Pe cărți” oferă 5 teste din 1 Samuel, 5 din 2 Samuel și 5 din epistola grupei. Cele 120 de teste adăugate folosesc întrebări din banca existentă. Fiecare serie folosește 120 de exerciții distincte și 15 versete pentru ordonare din cartea aleasă. Aceste versete pentru antrenament nu modifică lista oficială de memorat.
 

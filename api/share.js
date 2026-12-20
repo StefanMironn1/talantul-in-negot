@@ -9,10 +9,10 @@ module.exports = (req, res) => {
     try {
       const a = Buffer.from(code, "hex").toString("utf8").split("|");
       const cat = CATS[a[0]], t = parseInt(a[1], 10), s = parseInt(a[2], 10), name = a.slice(6).join("|").slice(0, 40);
-      if (cat && t >= 1 && t <= 60 && s >= 0 && s <= 100) {
+      if (cat && t >= 1 && t <= 63 && s >= 0 && s <= 100) {
         const epistle = {p:"Iuda", c23:"Iuda", c45:"1 Petru", c67:"Filipeni", c89:"Galateni"}[a[0]] || "Evrei";
-        const book = t <= 50 ? "1 Samuel" : t <= 55 ? "2 Samuel" : epistle;
-        const label = t > 45 ? book + " · Testul " + ((t-46)%5+1) : t > 35 ? "Simularea " + (t-35) : "Testul " + t;
+        const book = t > 60 ? ["1 Samuel", "2 Samuel", epistle][t-61] : t <= 50 ? "1 Samuel" : t <= 55 ? "2 Samuel" : epistle;
+        const label = t > 60 ? book + " · Testul 6" : t > 45 ? book + " · Testul " + ((t-46)%5+1) : t > 35 ? "Simularea " + (t-35) : "Testul " + t;
         title = `${name ? name + " a obținut" : "Rezultat:"} ${s}/100 la ${label}`;
         desc = `${cat} · Talantul în Negoț 2027 · Biserica Agape Atena. Încearcă și tu testul!`;
       }

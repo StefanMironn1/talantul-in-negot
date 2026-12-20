@@ -2,7 +2,7 @@
 (() => {
 "use strict";
 /* ---------- Categorii ---------- */
-const SET1 = 20, SET2 = 35, MIXED_END = 45, PER_BOOK = 5, TEST_COUNT = MIXED_END + 3 * PER_BOOK;
+const SET1 = 20, SET2 = 35, MIXED_END = 45, FIRST_BOOK_SET = 5, PER_BOOK = 6, TEST_COUNT = MIXED_END + 3 * PER_BOOK;
 const CATS = [
   {id:"p",     name:"Preșcolari – Clasa 1", short:"Preșcolari – Cl. 1", ic:"P–1",  nt:"iuda",     ntName:"Iuda",     verses:"p",     maxD:1, tests:TEST_COUNT, color:"#B7791F", grad:"#B7791F"},
   {id:"c23",   name:"Clasele 2–3",          short:"Clasele 2–3",        ic:"2–3",  nt:"iuda",     ntName:"Iuda",     verses:"p",     maxD:2, tests:TEST_COUNT, color:"#A8455E", grad:"#A8455E"},
@@ -101,7 +101,7 @@ const POOLS = {};
 function prep(src) {
   if (POOLS[src]) return POOLS[src];
   const B = window.BANK[src], out = {tf: [], mc: [], ms: [], mt: []};
-  const W = B._w2 || {}, w = (part, i) => i >= B._w3?.[part] ? 3 : (W[part] != null && i >= W[part]) ? 2 : 1;
+  const W = B._w2 || {}, w = (part, i) => i >= B._w4?.[part] ? 4 : i >= B._w3?.[part] ? 3 : (W[part] != null && i >= W[part]) ? 2 : 1;
   B.tf.forEach((q, i) => out.tf.push({id:`${src}.tf.${i}`, type:"tf", src, w:w("tf", i), text:q[0], ans:q[1], ref:q[2], d:q[3], fix:q[4] || "", key:refKey(q[2])}));
   B.mc.forEach((q, i) => out.mc.push({id:`${src}.mc.${i}`, type:"mc", src, w:w("mc", i), text:q[0], opts:q[1], ref:q[2], d:q[3], key:refKey(q[2])}));
   B.ms.forEach((q, i) => out.ms.push({id:`${src}.ms.${i}`, type:"ms", src, w:w("ms", i), text:q[0], opts:q[1], cor:q[2], ref:q[3], d:q[4], key:refKey(q[3])}));
@@ -176,6 +176,7 @@ function testsFor(catId) {
   }
   mixedTests(cat, list, usage, vlist);
   singleBookTests(cat, list);
+  extraBookTests(cat, list);
   for (const test of list) {
     const questions = [...test.tf, ...test.mc, test.mt, ...test.ms];
     test.books = ["1 Samuel", "2 Samuel", cat.ntName].filter(name => questions.some(q => q.ref.includes(name)));
@@ -194,7 +195,7 @@ function mixedTests(cat, list, prior, verses) {
   const used = new Set(), prompts = new Set();
   const byBook = sources.map((book, b) => Object.fromEntries(
     ["tf","mc","ms","mt"].map(type => [type, shuffle(pools[b][type].filter(q =>
-      !(q.w === 3 && q.d === 3 && cat.maxD < 3) &&
+      q.w <= 3 && !(q.w === 3 && q.d === 3 && cat.maxD < 3) &&
       q.ref.startsWith(book) && !(b === 0 && q.ref.includes("2 Samuel"))), rng)])));
   const title = sources.join(" · ");
   for (let n = SET2 + 1; n <= MIXED_END; n++) {
@@ -251,11 +252,11 @@ function singleBookTests(cat, list) {
     const onlyThisBook = q => q.ref === name || (q.ref.startsWith(name + " ") &&
       passages(q.ref).every(p => p.name === name));
     const pool = Object.fromEntries(["tf","mc","mt","ms"].map(type =>
-      [type, shuffle(source[type].filter(onlyThisBook), random)]));
+      [type, shuffle(source[type].filter(q => q.w <= 3 && onlyThisBook(q)), random)]));
     const uses = new Map();
-    const falseCount = Math.min(5, Math.floor(pool.tf.filter(q => !q.ans).length / PER_BOOK));
-    for (let i=0; i<PER_BOOK; i++) {
-      const n = MIXED_END + bookIndex * PER_BOOK + i + 1;
+    const falseCount = Math.min(5, Math.floor(pool.tf.filter(q => !q.ans).length / FIRST_BOOK_SET));
+    for (let i=0; i<FIRST_BOOK_SET; i++) {
+      const n = MIXED_END + bookIndex * FIRST_BOOK_SET + i + 1;
       const ov = window.BOOK_VERSES[name].slice(i * 3, i * 3 + 3);
       const refs = new Set(ov.map(v => v.ref)), prompts = new Set();
       function pick(type, count, truth) {
@@ -283,6 +284,23 @@ function singleBookTests(cat, list) {
       list.push({cat:cat.id, n, title:name + " · Testul " + (i+1), book:name, bookIndex,
         number:i+1, seg:-1, set:4, tf, mc, mt, ms, ov, lvl:avg < 1.5 ? 1 : avg < 2.05 ? 2 : 3});
     }
+  });
+}
+
+
+// Identificatorii 46–60 sunt deja folosiți în istoricul local și în clasament.
+// Adăugăm câte un test complet la sfârșit, fără a reamesteca seriile anterioare.
+function extraBookTests(cat, list) {
+  ["1 Samuel", "2 Samuel", cat.ntName].forEach((book, bookIndex) => {
+    const source = prep(bookIndex < 2 ? "sam" : cat.nt);
+    const select = type => source[type].filter(q => q.w === 4 && q.ref.startsWith(book + " "));
+    const n = MIXED_END + 3 * FIRST_BOOK_SET + 1 + bookIndex;
+    const random = rngFor("carte-noua:" + cat.id + ":" + book);
+    const tf = shuffle(select("tf"),random), mc = select("mc"), mt = select("mt")[0], ms = select("ms");
+    const ov = window.BOOK_VERSES[book].slice(3 * FIRST_BOOK_SET, 3 * PER_BOOK);
+    const avg = [...tf,...mc,...ms].reduce((sum,q) => sum + q.d, 0) / 23;
+    list.push({cat:cat.id, n, title:book + " · Testul 6", book, bookIndex,
+      number:6, seg:-1, set:5, tf, mc, mt, ms, ov, lvl:avg < 1.5 ? 1 : avg < 2.05 ? 2 : 3});
   });
 }
 
