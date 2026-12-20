@@ -44,14 +44,14 @@
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/:path((?!sw[.]js|manifest[.]webmanifest|index[.]html|assets/|css/|fonts/|icons/|img/|js/|story/).+)",
       "has": [
         {
           "type": "host",
           "value": "talantul-in-negot.vercel.app"
         }
       ],
-      "destination": "https://talantul-agape-atena.vercel.app/:path*",
+      "destination": "https://talantul-agape-atena.vercel.app/:path",
       "permanent": true
     }
   ]
