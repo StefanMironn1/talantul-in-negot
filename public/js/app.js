@@ -289,8 +289,8 @@ function testCard(cat, t, h) {
   const c = CAT[cat], r = h[`${cat}:${t.n}`], cur = LS.get("tin_cur", null), going = cur && cur.key === `${cat}:${t.n}` && (cur.ans || []).some(x => x != null);
   return `<button class="card tcard" data-cat="${cat}" data-n="${t.n}">
     <div class="top-l"><span class="tag">${esc(c.short)}</span>${diffHtml(t.lvl)}</div>
-    <div><div class="no">Testul ${t.n}${t.set === 2 ? ' <span class="tag navy" style="height:18px;font-size:10px;margin-left:4px">nou</span>' : ""}</div><div class="ttl">${t.seg >= 0 ? esc(SEGS[t.seg].label) : "Recapitulare generală"}</div></div>
-    <div class="meta"><span>${I.q}31 de întrebări</span><span>${I.clock}60 min</span><span>${I.book}${t.seg >= 0 ? esc(c.ntName) : "Toate cărțile"}</span></div>
+    <div><div class="no">Testul ${t.n}${t.set === 3 ? ' <span class="tag navy" style="height:18px;font-size:10px;margin-left:4px">nou</span>' : ""}</div><div class="ttl">${t.set === 3 ? "1 și 2 Samuel · " + esc(c.ntName) : t.seg >= 0 ? esc(SEGS[t.seg].label) : "Recapitulare"}</div></div>
+    <div class="meta"><span>${I.q}31 de întrebări</span><span>${I.clock}60 min</span><span>${I.book}${t.set === 3 ? "Simulare" : t.seg >= 0 ? esc(c.ntName) : t.books.length === 3 ? "Toate cele 3 cărți" : esc(t.books.join(" · "))}</span></div>
     <div class="pr"><span class="tr"><i style="width:${r ? r.best : 0}%"></i></span><span>${r ? r.best + " p" : going ? "în curs" : "nou"}</span></div>
   </button>`;
 }
@@ -402,7 +402,7 @@ function pageHome() {
   const treasury = talents.wallet().balance;
   const resumed = resumeStudy(LS.get("tin_cur", null));
   const destination = pc ? `#c-${pc}` : "#teste";
-  const newsKey = "tin_news_set2";
+  const newsKey = "tin_news_set3";
   content.innerHTML = `<div class="page paper-home">
     <section class="paper-welcome" aria-labelledby="journey-title">
       <div class="welcome-copy">
@@ -435,7 +435,7 @@ function pageHome() {
         <a href="#insigne">${coinIcon()}<span>Insigne și talanți${treasury ? ` · ${treasury}` : ""}</span>${I.next}</a>
         <a href="#clasament">${I.trophy}<span>Clasament</span>${I.next}</a>
       </div>
-      ${LS.get(newsKey, false) ? "" : `<div class="journey-news"><span>Setul 2 este disponibil în bibliotecă, cu testele 21–35.</span><a id="homeNewsGo" href="${destination}">Vezi testele</a><button type="button" class="ib" id="homeNewsClose" aria-label="Închide anunțul">${I.x}</button></div>`}
+      ${LS.get(newsKey, false) ? "" : `<div class="journey-news"><span>Setul 3 · Zece simulări cu toate cele trei cărți ale categoriei tale.</span><a id="homeNewsGo" href="${destination}">Vezi testele</a><button type="button" class="ib" id="homeNewsClose" aria-label="Închide anunțul">${I.x}</button></div>`}
     </section>
     <div class="journey-exercise">${countdownCard()}${qotdCard()}</div>
     ${installCard()}${foot()}
@@ -445,7 +445,7 @@ function pageHome() {
   $("#homeNewsClose")?.addEventListener("click", event => { LS.set(newsKey, true); event.currentTarget.closest(".journey-news").remove(); });
   $("#homeNewsGo")?.addEventListener("click", () => {
     LS.set(newsKey, true);
-    if (pc) requestAnimationFrame(() => $("#set2")?.scrollIntoView({block: "start"}));
+    if (pc) requestAnimationFrame(() => $("#set3")?.scrollIntoView({block: "start"}));
   });
 }
 
@@ -503,8 +503,8 @@ function pageLibrary() {
     const cats = F.cat ? [CAT[F.cat]] : CATS; let out = [];
     if (F.type === "tests") {
       cats.forEach(c => testsFor(c.id).forEach(t => {
-        const label = `testul ${t.n} ${t.seg >= 0 ? SEGS[t.seg].label : "recapitulare generală"} ${c.name} ${c.short} ${c.ntName} ${DIFF[t.lvl]}`.toLowerCase();
-        const kw = q && ![...t.tf, ...t.mc].some(x => x.text.toLowerCase().includes(q)) && !label.includes(q);
+        const label = `testul ${t.n} ${t.seg >= 0 ? SEGS[t.seg].label : "recapitulare generală"} ${t.books.join(" ")} setul ${t.set} ${t.set === 3 ? "simulare" : ""} ${c.name} ${c.short} ${c.ntName} ${DIFF[t.lvl]}`.toLowerCase();
+        const kw = q && ![...t.tf, ...t.mc, t.mt, ...t.ms, ...t.ov].some(x => (x.text + " " + x.ref).toLowerCase().includes(q)) && !label.includes(q);
         if (kw) return; if (F.diff && t.lvl !== F.diff) return;
         const d = !!h[`${c.id}:${t.n}`]; if (F.st === "todo" && d) return; if (F.st === "done" && !d) return;
         out.push(() => testCard(c.id, t, h)); }));
@@ -549,12 +549,14 @@ function pageCat(id, tab) {
   const show = t => {
     $$("#tabs button").forEach(b => { const selected = b.dataset.t === t; b.classList.toggle("on", selected); b.setAttribute("aria-pressed", String(selected)); });
     if (t === "tests") {
-      body.innerHTML = `<div class="sec-h" style="margin-top:0"><div><h2>Pe capitole</h2><p>Testele 1–15 parcurg pe rând 1 și 2 Samuel, împreună cu ${esc(c.ntName)}</p></div></div>
+      body.innerHTML = `<div class="sec-h" id="set3" style="margin-top:0"><div><h2>Setul 3 · Simulări</h2><p>Testele 36–45 includ fiecare 1 Samuel, 2 Samuel și ${esc(c.ntName)}, plus versete de memorat.</p></div></div>
+        <div class="grid g3">${tests.slice(window.TIN.SET2).map(t => testCard(id, t, h)).join("")}</div>
+        <div class="sec-h"><div><h2>Pe capitole</h2><p>Testele 1–15 parcurg pe rând 1 și 2 Samuel, împreună cu ${esc(c.ntName)}</p></div></div>
         <div class="grid g3">${tests.slice(0, 15).map(t => testCard(id, t, h)).join("")}</div>
-        <div class="sec-h"><div><h2>Recapitulare</h2><p>Întrebări din toate cărțile, ca la concurs</p></div></div>
+        <div class="sec-h"><div><h2>Recapitulare</h2><p>Testele 16–20 combină întrebări din mai multe cărți.</p></div></div>
         <div class="grid g3">${tests.slice(15, 20).map(t => testCard(id, t, h)).join("")}</div>
-        ${tests.length > 20 ? `<div class="sec-h" id="set2"><div><h2>Setul 2 · teste noi</h2><p>Testele ${21}–${tests.length} reiau capitolele cu întrebări noi, de aceeași greutate</p></div></div>
-        <div class="grid g3">${tests.slice(20).map(t => testCard(id, t, h)).join("")}</div>` : ""}`;
+        ${tests.length > 20 ? `<div class="sec-h" id="set2"><div><h2>Setul 2 · Pe capitole</h2><p>Testele 21–35 reiau pe rând capitolele din Samuel împreună cu ${esc(c.ntName)}.</p></div></div>
+        <div class="grid g3">${tests.slice(20, window.TIN.SET2).map(t => testCard(id, t, h)).join("")}</div>` : ""}`;
     } else if (t === "verses") {
       body.innerHTML = `<div class="sec-h" style="margin-top:0"><div><h2>Antrenament pe versete</h2><p>10 întrebări a câte 10 puncte · nu intră în clasament</p></div></div>
         <div class="grid g2">${VERSE_MODES.map(m => verseCard(id, m, h)).join("")}</div>
@@ -566,7 +568,7 @@ function pageCat(id, tab) {
         <div class="vitem"><b>2 SAMUEL</b><div>24 de capitole: domnia lui David, chivotul la Ierusalim, legământul, Absalom, ultimele cuvinte ale lui David.</div></div>
         <div class="vitem"><b>${esc(c.ntName.toUpperCase())}</b><div>${NT_DESC[c.nt]}</div></div></div>
         <div class="card"><div class="vitem"><b>MEMORAREA SCRIPTURII</b><div>Apocalipsa 1–5, pentru toate categoriile.</div></div>
-        <div class="vitem"><b>TRADUCEREA</b><div>Biblia Dumitru Cornilescu, ediția SBR Oradea 2006.</div></div></div></div>`;
+        <div class="vitem"><b>TRADUCEREA</b><div>Pentru concurs se folosește traducerea Dumitru Cornilescu revizuită ortografic de Societatea Biblică din România, Oradea, Metanoia. <a href="https://talantulinnegot.com/fisiere/bibliografie-2027" target="_blank" rel="noopener">Bibliografia oficială 2027</a></div></div></div></div>`;
     }
     bindCards(body);
   };
@@ -1168,37 +1170,32 @@ function animateNum(el, to) {
   requestAnimationFrame(draw);
 }
 
-const REVIEW_BOOKS = {"1 Samuel": "1sam", "2 Samuel": "2sam", Iuda: "iuda", "1 Petru": "petru1", Filipeni: "filipeni", Galateni: "galateni", Evrei: "evrei"};
-function reviewPassage(ref) {
-  const parts = /^(1 Samuel|2 Samuel|Iuda|1 Petru|Filipeni|Galateni|Evrei)\s+(\d+)(?::([\d,\s–-]+))?$/.exec(ref);
-  if (!parts) return null;
-  const [, book, number, verseSpec] = parts;
-  if (!verseSpec && book !== "Iuda") return null;
-  const chapter = verseSpec ? +number : 1;
-  const verses = (verseSpec || number).split(",").flatMap(spec => {
-    const [start, end = start] = spec.split(/[-–]/).map(Number);
-    return start > 0 && end >= start && end - start < 80 ? Array.from({length: end - start + 1}, (_, i) => start + i) : [];
-  });
-  return verses.length ? {book: REVIEW_BOOKS[book], chapter, verses: [...new Set(verses)]} : null;
-}
-
 function bindReviewPassages(root) {
   const requests = new Map();
+  function loadBook(book) {
+    if (!requests.has(book)) {
+      requests.set(book, gLoad("bib", book).catch(error => { requests.delete(book); throw error; }));
+    }
+    return requests.get(book);
+  }
   $$(".journey-passage", root).forEach(panel => panel.addEventListener("toggle", async () => {
     if (!panel.open || panel.dataset.loaded) return;
-    const passage = reviewPassage(panel.dataset.ref);
-    if (!passage) return;
+    const sections = window.TIN.passages(panel.dataset.ref);
+    if (!sections.length) return;
     panel.dataset.loaded = "true";
     const body = $("[data-passage]", panel);
     try {
-      if (!requests.has(passage.book)) requests.set(passage.book, gLoad("bib", passage.book));
-      const chapters = await requests.get(passage.book);
-      const lines = passage.verses.map(verse => [verse, chapters[passage.chapter - 1]?.[verse - 1]]).filter(([, text]) => text);
-      body.innerHTML = lines.length
-        ? `<blockquote>${lines.map(([verse, text]) => `<p><sup>${verse}</sup>${esc(text)}</p>`).join("")}</blockquote><cite>${esc(panel.dataset.ref)} · VDC</cite>`
-        : "Textul local pentru această referință nu este disponibil.";
+      const blocks = await Promise.all(sections.map(async ({book, name, chapter, verses}) => {
+        const lines = (await loadBook(book))[chapter - 1];
+        const indices = verses || lines.map((_, i) => i + 1);
+        const heading = sections.length > 1 ? `<b>${esc(name)} ${chapter}</b>` : "";
+        return heading + "<blockquote>" + indices.map(v => {
+          if (!lines[v - 1]) throw Error("Trimitere incorectă");
+          return `<p><sup>${v}</sup>${esc(lines[v - 1])}</p>`;
+        }).join("") + "</blockquote>";
+      }));
+      body.innerHTML = blocks.join("") + `<cite>${esc(panel.dataset.ref)} · VDC</cite>`;
     } catch (e) {
-      requests.delete(passage.book);
       delete panel.dataset.loaded;
       body.textContent = "Pasajul nu s-a încărcat. Verifică legătura la internet și redeschide-l.";
     }
@@ -1227,7 +1224,7 @@ function reviewItem(it, a, r) {
     ans = a && a.length ? `<span class="${r.pts ? "c" : "y"}">Ordinea ta: ${esc(a.map(pi => it.parts[it.order[pi]]).join(" "))}</span>` : `<span class="y">Fără răspuns</span>`;
     if (!r.pts) extra = `<div class="fix">${esc(it.q.text)}</div>`;
   }
-  const passage = st !== "ok" && !it.kind && reviewPassage(it.q.ref);
+  const passage = st !== "ok" && !it.kind && it.sec !== "or" && window.TIN.passages(it.q.ref).length;
   return `<div class="rev"><span class="st ${st}" aria-hidden="true">${st === "ok" ? I.check : st === "part" ? I.info : I.book}</span><div>
     <div class="rq">${q}</div><div class="ra">${ans}</div>${extra}
     ${passage ? `<details class="journey-passage" data-ref="${esc(it.q.ref)}"><summary>${I.book}Citește ${esc(it.q.ref)}</summary><div data-passage aria-live="polite">Se încarcă pasajul…</div></details>` : ""}

@@ -2,7 +2,7 @@
 \nSite: https://talantul-in-negot.vercel.app
 
 Platformă de pregătire pentru Concursul Biblic „Talantul în Negoț” 2027, secțiunea Clasic:
-280 de teste (35 pe fiecare din cele 8 categorii de vârstă: testele 1–20 și Setul 2, testele 21–35) plus 4 antrenamente doar pe versetele de memorat, în formatul oficial (31 de itemi, 100 de puncte), cu corectură,
+360 de teste (45 pentru fiecare din cele 8 categorii de vârstă) plus 4 antrenamente doar pe versetele de memorat, în formatul oficial (31 de itemi, 100 de puncte), cu corectură,
 versete de încurajare, distribuire a rezultatului și clasament pe categorii.
 
 © 2026 Ștefan Miron · Realizat pentru Biserica Agape Atena
@@ -23,7 +23,10 @@ Vite publică directorul `dist`. Fișierele din `public` își păstrează adres
 - `public/js/data/bank_extra.js` — întrebări adăugate ulterior, folosite și în testele 1–20
 - `public/js/data/bank_extra2.js` — întrebările pentru Setul 2 (testele 21–35)
 - `public/js/data/verses.js` — versetele de memorat pe categorii (din bibliografia 2027)
+- `public/js/data/bank_extra3.js` — 94 de exerciții noi pentru simulările 36–45, combinate cu întrebări din banca existentă
 - `public/js/engine.js` — categoriile și generarea testelor
+- [Analiza testelor](docs/analiza-teste.md) — bibliografia, rezultatele și limitele verificării
+- `node --test tests/*.test.cjs` verifică inclusiv ordinea și cheile de răspuns ale celor 280 de teste inițiale.
 - `public/js/app.js` — interfața, `public/js/config.js` — nume, logo și Supabase
 - `public/css` — stilurile, `public/img` — logo-urile și imaginea principală
 

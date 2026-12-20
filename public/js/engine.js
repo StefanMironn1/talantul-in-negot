@@ -1,21 +1,22 @@
-// Motorul de teste: categorii, generarea celor 100 de teste, punctaj. Nu depinde de interfață.
+// Motorul de teste: categorii, generarea testelor, punctaj. Nu depinde de interfață.
 (() => {
 "use strict";
 /* ---------- Categorii ---------- */
+const SET1 = 20, SET2 = 35, TEST_COUNT = 45;
 const CATS = [
-  {id:"p",     name:"Preșcolari – Clasa 1", short:"Preșcolari – Cl. 1", ic:"P–1",  nt:"iuda",     ntName:"Iuda",     verses:"p",     maxD:1, tests:35, color:"#B7791F", grad:"#B7791F"},
-  {id:"c23",   name:"Clasele 2–3",          short:"Clasele 2–3",        ic:"2–3",  nt:"iuda",     ntName:"Iuda",     verses:"p",     maxD:2, tests:35, color:"#A8455E", grad:"#A8455E"},
-  {id:"c45",   name:"Clasele 4–5",          short:"Clasele 4–5",        ic:"4–5",  nt:"petru1",   ntName:"1 Petru",  verses:"c45",   maxD:2, tests:35, color:"#6B4FA0", grad:"#6B4FA0"},
-  {id:"c67",   name:"Clasele 6–7",          short:"Clasele 6–7",        ic:"6–7",  nt:"filipeni", ntName:"Filipeni", verses:"c67",   maxD:3, tests:35, color:"#3D5A99", grad:"#3D5A99"},
-  {id:"c89",   name:"Clasele 8–9",          short:"Clasele 8–9",        ic:"8–9",  nt:"galateni", ntName:"Galateni", verses:"c89",   maxD:3, tests:35, color:"#2F6F9F", grad:"#2F6F9F"},
-  {id:"c1011", name:"Clasele 10–11",        short:"Clasele 10–11",      ic:"10–11",nt:"evrei",    ntName:"Evrei",    verses:"c1011", maxD:3, tests:35, color:"#2C7A7B", grad:"#2C7A7B"},
-  {id:"a1835", name:"Tineri 18–35 ani",     short:"18–35 ani",          ic:"18+",  nt:"evrei",    ntName:"Evrei",    verses:"a1835", maxD:3, tests:35, color:"#3F7D4E", grad:"#3F7D4E"},
-  {id:"a35",   name:"Adulți 35+ ani",       short:"35+ ani",            ic:"35+",  nt:"evrei",    ntName:"Evrei",    verses:"a35",   maxD:3, tests:35, color:"#763849", grad:"#763849"}
+  {id:"p",     name:"Preșcolari – Clasa 1", short:"Preșcolari – Cl. 1", ic:"P–1",  nt:"iuda",     ntName:"Iuda",     verses:"p",     maxD:1, tests:TEST_COUNT, color:"#B7791F", grad:"#B7791F"},
+  {id:"c23",   name:"Clasele 2–3",          short:"Clasele 2–3",        ic:"2–3",  nt:"iuda",     ntName:"Iuda",     verses:"p",     maxD:2, tests:TEST_COUNT, color:"#A8455E", grad:"#A8455E"},
+  {id:"c45",   name:"Clasele 4–5",          short:"Clasele 4–5",        ic:"4–5",  nt:"petru1",   ntName:"1 Petru",  verses:"c45",   maxD:2, tests:TEST_COUNT, color:"#6B4FA0", grad:"#6B4FA0"},
+  {id:"c67",   name:"Clasele 6–7",          short:"Clasele 6–7",        ic:"6–7",  nt:"filipeni", ntName:"Filipeni", verses:"c67",   maxD:3, tests:TEST_COUNT, color:"#3D5A99", grad:"#3D5A99"},
+  {id:"c89",   name:"Clasele 8–9",          short:"Clasele 8–9",        ic:"8–9",  nt:"galateni", ntName:"Galateni", verses:"c89",   maxD:3, tests:TEST_COUNT, color:"#2F6F9F", grad:"#2F6F9F"},
+  {id:"c1011", name:"Clasele 10–11",        short:"Clasele 10–11",      ic:"10–11",nt:"evrei",    ntName:"Evrei",    verses:"c1011", maxD:3, tests:TEST_COUNT, color:"#2C7A7B", grad:"#2C7A7B"},
+  {id:"a1835", name:"Tineri 18–35 ani",     short:"18–35 ani",          ic:"18+",  nt:"evrei",    ntName:"Evrei",    verses:"a1835", maxD:3, tests:TEST_COUNT, color:"#3F7D4E", grad:"#3F7D4E"},
+  {id:"a35",   name:"Adulți 35+ ani",       short:"35+ ani",            ic:"35+",  nt:"evrei",    ntName:"Evrei",    verses:"a35",   maxD:3, tests:TEST_COUNT, color:"#763849", grad:"#763849"}
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const TOTAL_TESTS = CATS.reduce((a, c) => a + c.tests, 0);
 // Testele 1–20 folosesc doar banca inițială (rămân neschimbate); testele 21–35 („Setul 2”) folosesc mai întâi întrebările din bank_extra2.js.
-const SET1 = 20;
+
 
 const SECTIONS = [
   {k:"tf", roman:"I",   name:"Adevărat sau Fals",          short:"Adevărat / Fals",  per:2, n:10},
@@ -53,6 +54,39 @@ const rngFor = s => mulberry(xmur(s)());
 function shuffle(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /* ---------- Referințe ---------- */
+// Trimiterile din Iuda indică versetul. După „;” cartea se poate subînțelege.
+const BOOKS = {"1 Samuel":"1sam","2 Samuel":"2sam",Iuda:"iuda","1 Petru":"petru1",Filipeni:"filipeni",Galateni:"galateni",Evrei:"evrei"};
+function passages(ref) {
+  const parts = [];
+  let name;
+  const expand = spec => {
+    const values = [];
+    for (const range of spec.split(",")) {
+      if (!/^\d+(?:[-–]\d+)?$/.test(range)) return [];
+      const [a,b=a] = range.split(/[-–]/).map(Number);
+      if (a < 1 || a > b || b > 200) return [];
+      for (let i=a; i<=b; i++) values.push(i);
+    }
+    return [...new Set(values)];
+  };
+  for (let part of ref.split(";")) {
+    part = part.trim();
+    const explicit = Object.keys(BOOKS).find(b => part === b || part.startsWith(b + " "));
+    if (explicit) {
+      name = explicit;
+      part = part.slice(name.length).trim();
+    }
+    if (!name || !part) return [];
+    const spec = part.replace(/\s/g,"").split(":");
+    if (spec.length > 2) return [];
+    const jude = name === "Iuda" && spec.length === 1;
+    const chapters = jude ? [1] : expand(spec[0]);
+    const verses = jude ? expand(spec[0]) : spec.length === 2 ? expand(spec[1]) : null;
+    if (!chapters.length || (verses && !verses.length)) return [];
+    for (const chapter of chapters) parts.push({name,book:BOOKS[name],chapter,verses});
+  }
+  return parts;
+}
 const BOOK_ORD = {"1 Samuel":1, "2 Samuel":2};
 function refKey(ref) {
   const m = String(ref).match(/^((?:\d )?[A-Za-zĂÂÎȘȚăâîșț]+)\s*(\d+)?(?::(\d+))?/);
@@ -67,7 +101,7 @@ const POOLS = {};
 function prep(src) {
   if (POOLS[src]) return POOLS[src];
   const B = window.BANK[src], out = {tf: [], mc: [], ms: [], mt: []};
-  const W = B._w2 || {}, w = (part, i) => (W[part] != null && i >= W[part]) ? 2 : 1;
+  const W = B._w2 || {}, w = (part, i) => i >= B._w3?.[part] ? 3 : (W[part] != null && i >= W[part]) ? 2 : 1;
   B.tf.forEach((q, i) => out.tf.push({id:`${src}.tf.${i}`, type:"tf", src, w:w("tf", i), text:q[0], ans:q[1], ref:q[2], d:q[3], fix:q[4] || "", key:refKey(q[2])}));
   B.mc.forEach((q, i) => out.mc.push({id:`${src}.mc.${i}`, type:"mc", src, w:w("mc", i), text:q[0], opts:q[1], ref:q[2], d:q[3], key:refKey(q[2])}));
   B.ms.forEach((q, i) => out.ms.push({id:`${src}.ms.${i}`, type:"ms", src, w:w("ms", i), text:q[0], opts:q[1], cor:q[2], ref:q[3], d:q[4], key:refKey(q[3])}));
@@ -75,7 +109,7 @@ function prep(src) {
   return POOLS[src] = out;
 }
 
-// 5 segmente pe capitole pentru 1–2 Samuel (testele 1–10 merg pe rând prin cărți)
+// 5 segmente pe capitole pentru 1–2 Samuel (testele 1–15 și 21–35)
 const SEGS = (() => {
   const s = prep("sam"); const keys = [...s.tf, ...s.mc].filter(q => q.w === 1).map(q => q.key).sort((a, b) => a - b);
   const cuts = [1, 2, 3, 4].map(i => keys[Math.floor(keys.length * i / 5)]);
@@ -107,7 +141,7 @@ function testsFor(catId) {
   const use = q => usage.get(q.id) || 0;
   let set2 = false;
   function pick(pool, k, seg) {
-    if (!set2) pool = pool.filter(q => q.w === 1);
+    pool = pool.filter(q => q.w <= (set2 ? 2 : 1));
     const okD = d => d <= cat.maxD + 1;
     const cost = q => use(q) + (q.d > cat.maxD ? 1.5 : 0) + (tRefs.has(q.ref) ? 3 : 0);
     let cand = pool.filter(q => okD(q.d) && (seg < 0 || segOf(q.key) === seg));
@@ -122,7 +156,7 @@ function testsFor(catId) {
   const pickTF = (pool, k, nF, seg) => [...pick(pool.filter(q => !q.ans), nF, seg), ...pick(pool.filter(q => q.ans), k - nF, seg)];
   const vlist = window.VERSES[cat.verses];
   const list = [];
-  for (let n = 1; n <= cat.tests; n++) {
+  for (let n = 1; n <= SET2; n++) {
     set2 = n > SET1;
     const seg = n <= 15 ? Math.floor((n - 1) / 3) : (n > SET1 && n <= SET1 + 15) ? Math.floor((n - SET1 - 1) / 3) : -1;
     const ntN = 3;
@@ -140,7 +174,70 @@ function testsFor(catId) {
     const avg = all.reduce((a, q) => a + q.d, 0) / all.length;
     list.push({cat: catId, n, title, seg, set: set2 ? 2 : 1, tf, mc, mt, ms, ov, lvl: avg < 1.5 ? 1 : avg < 2.05 ? 2 : 3});
   }
+  mixedTests(cat, list, usage, vlist);
+  for (const test of list) {
+    const questions = [...test.tf, ...test.mc, test.mt, ...test.ms];
+    test.books = ["1 Samuel", "2 Samuel", cat.ntName].filter(name => questions.some(q => q.ref.includes(name)));
+    if (test.seg < 0 && test.set !== 3) test.title = "Recapitulare · " + test.books.join(" · ");
+  }
   return TESTS[catId] = list;
+}
+
+// Fiecare simulare începe cu materiale din toate cele trei cărți.
+// Distribuția alternează 4/3/3, cu câte o grilă multiplă din fiecare carte.
+// Alegem întâi materialul nou și întrebările mai rar întâlnite în seturile vechi.
+function mixedTests(cat, list, prior, verses) {
+  const sources = ["1 Samuel", "2 Samuel", cat.ntName];
+  const pools = [prep("sam"), prep("sam"), prep(cat.nt)];
+  const rng = rngFor("simulari-2027:" + cat.id);
+  const used = new Set(), prompts = new Set();
+  const byBook = sources.map((book, b) => Object.fromEntries(
+    ["tf","mc","ms","mt"].map(type => [type, shuffle(pools[b][type].filter(q =>
+      !(q.w === 3 && q.d === 3 && cat.maxD < 3) &&
+      q.ref.startsWith(book) && !(b === 0 && q.ref.includes("2 Samuel"))), rng)])));
+  const title = sources.join(" · ");
+  for (let n = SET2 + 1; n <= cat.tests; n++) {
+    const index = n - SET2 - 1;
+    const refs = new Set(), texts = new Set();
+    function take(type, b, slot = 0, target) {
+      const pool = byBook[b][type];
+      const fresh = slot === 0 && (type !== "tf" && type !== "mc" || (index + b) % 2 === (type === "tf" ? 0 : 1));
+      let best, low = Infinity;
+      for (const q of pool) {
+        if (used.has(q.id) || texts.has(q.text) || prompts.has(q.text.replace(/[^\p{L}\d]/gu,""))) continue;
+        const cost = (q.w === 3 ? (fresh ? -500 : 500) : 0)
+          + (refs.has(q.ref) ? 80 : 0)
+          + (type !== "ms" && byBook[b].ms.some(m => m.w === 3 && !used.has(m.id) && m.ref === q.ref) ? 80 : 0) + (target != null && q.ans !== target ? 32 : 0)
+          + Math.max(0, q.d - cat.maxD) * 12 + (prior.get(q.id) || 0);
+        if (cost < low) { best = q; low = cost; }
+      }
+      if (!best) throw new Error("Bancă insuficientă pentru " + cat.id + " / " + type);
+      used.add(best.id);
+      refs.add(best.ref);
+      texts.add(best.text);
+      if (type !== "mt") prompts.add(best.text.replace(/[^\p{L}\d]/gu,""));
+      return best;
+    }
+    const tf = [], mc = [], ms = [];
+    const mt = take("mt", index % 3);
+    for (let b = 0; b < 3; b++) {
+      const addChoices = () => {
+        for (let i = 0; i < ((index+1)%3 === b ? 4 : 3); i++) mc.push(take("mc", b, i));
+      };
+      if ((index + b) % 2) addChoices();
+      for (let i = 0; i < (index%3 === b ? 4 : 3); i++) {
+        const yes = tf.filter(q => q.ans).length;
+        tf.push(take("tf", b, i, yes === tf.length - yes ? rng() < .5 : yes < tf.length - yes));
+      }
+      if (!((index + b) % 2)) addChoices();
+      ms.push(take("ms", b));
+    }
+    const offset = (index * 3 + (cat.id === "c23" ? 5 : 0)) % verses.length;
+    const ov = [0,1,2].map(i => verses[(offset + i) % verses.length]);
+    const avg = [...tf,...mc,...ms].reduce((sum,q) => sum + q.d, 0) / 23;
+    list.push({cat:cat.id, n, title, seg:-1, set:3, tf:shuffle(tf,rng), mc:shuffle(mc,rng),
+      mt, ms:shuffle(ms,rng), ov, lvl:avg < 1.5 ? 1 : avg < 2.05 ? 2 : 3});
+  }
 }
 
 /* ---------- Împărțirea versetelor în fragmente ---------- */
@@ -170,6 +267,14 @@ function splitVerse(text) {
 }
 
 /* ---------- Construirea unei sesiuni de test ---------- */
+// Context pentru corectură. Nu schimbăm referințele folosite la selecția testelor vechi.
+const READING_CONTEXT = {
+  "sam.mc.1":"1 Samuel 1:2,5-7", "sam.mc.88":"2 Samuel 2:1-4",
+  "sam.mc.340":"1 Samuel 16:4-5", "sam.tf.357":"2 Samuel 1:14-16",
+  "sam.tf.90":"1 Samuel 13:8-10", "sam.tf.122":"1 Samuel 21:10-13",
+  "sam.tf.316":"1 Samuel 25:14-16", "sam.tf.119":"1 Samuel 20:20-22,35-37",
+  "galateni.mc.41":"Galateni 1:3-5", "filipeni.ms.13":"Filipeni 3:8-10",
+};
 function makeSession(catId, n) {
   const T = testsFor(catId)[n - 1];
   const r = rngFor(`sess:${catId}:${n}`);
@@ -182,6 +287,10 @@ function makeSession(catId, n) {
   T.ov.forEach(v => { const parts = splitVerse(v.text); let order; let g = 0;
     do { order = shuffle(parts.map((_, i) => i), r); } while (order.every((x, i) => x === i) && g++ < 10);
     items.push({sec:"or", q:{type:"or", ref:v.ref, text:v.text}, parts, order}); });
+  for (const it of items) {
+    const ref = READING_CONTEXT[it.q.id];
+    if (ref) it.q = {...it.q, ref};
+  }
   return {T, items};
 }
 
@@ -260,5 +369,5 @@ const countItems = (items, ans) => items.reduce((acc, it, i) => {
   else if (answered(it, ans[i])) acc.done += 1;
   return acc;
 }, {done:0, total:0});
-window.TIN = {SET1, prep, VERSE_MODES, makeVerseSession, CATS, CAT, TOTAL_TESTS, SECTIONS, ENC, rngFor, shuffle, SEGS, testsFor, makeSession, scoreAll, answered, countItems, splitVerse};
+window.TIN = {SET1, SET2, passages, prep, VERSE_MODES, makeVerseSession, CATS, CAT, TOTAL_TESTS, SECTIONS, ENC, rngFor, shuffle, SEGS, testsFor, makeSession, scoreAll, answered, countItems, splitVerse};
 })();

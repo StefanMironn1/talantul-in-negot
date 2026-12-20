@@ -58,6 +58,14 @@ html[data-theme=dark] body.story-view, html[data-theme=dark] body.home-view, htm
 .tale-brand .mark { width: 44px; height: 44px; }
 html[data-theme=dark] .tale-brand .mark { content: url('/img/logo-mark-white.svg'); }
 .tale-tools { gap: 10px; }
+.tale [data-simple] { font: 750 1rem/1 "Baloo 2", sans-serif; }
+.tale [data-simple][hidden], .tale-picture img[hidden] { display: none; }
+.tale-stage.simple-art .tale-picture, .tale-stage.simple-art .tale-picture img[class] { filter: none; }
+@media (max-width: 760px) {
+  .tale-bar .tale-brand span { display: none; }
+  .tale-bar .tale-tools { gap: 3px; }
+  .tale-bar .tale-skip { line-height: 1.05; }
+}
 .tale .tale-icon {
   display: grid; place-items: center; border-radius: 50%; width: 46px; height: 46px;
   background: color-mix(in srgb, var(--paper) 48%, transparent);

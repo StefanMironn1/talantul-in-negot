@@ -1,7 +1,7 @@
 // Configurare generală. Cheia de mai jos este cheia PUBLICĂ (anon) a Supabase:
 // ea poate sta în site; registrul verifică separat dreptul de a confirma premiile.
 window.CONFIG = {
-  version: "2026.12.15-1",
+  version: "2026.12.18-4",
   appName: "Talantul în Negoț",
   church: "Biserica Agape Atena",
   author: "Ștefan Miron",

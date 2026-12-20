@@ -34,6 +34,7 @@ function mount(root, signal) {
   frame.append(bar, find('.tale-body'));
   root.append(frame);
   find('.tale-tools').innerHTML = `
+    <button type="button" class="tale-icon" data-simple></button>
     <button type="button" class="tale-icon" data-sound></button>
     <button type="button" class="tale-icon" data-theme-toggle></button>`;
   find('.tale-body').innerHTML = `
@@ -77,8 +78,16 @@ function mount(root, signal) {
     </section>`;
   on(root, 'error', ({ target }) => {
     if (!(target instanceof HTMLImageElement)) return;
+    if (!target.closest('.tale-picture')) { target.hidden = true; return; }
+    if (!target.dataset.retried && navigator.onLine) {
+      target.dataset.retried = 'true';
+      target.src = target.src.split('?')[0] + '?retry=1';
+      return;
+    }
     target.hidden = true;
-    if (target.closest('.tale-picture')) stage.classList.add('no-art');
+    // Keep every usable cut-out even if another asset is unavailable.
+    stage.classList.add('partial-art');
+    if (!drawing.querySelector('img:not([hidden])')) stage.classList.add('no-art');
   }, { capture: true });
   const sound = soundEffects(signal);
   const soundBtn = find('[data-sound]');
@@ -101,7 +110,7 @@ function mount(root, signal) {
   }
   function redraw() {
     drawing.replaceChildren();
-    stage.classList.remove('no-art');
+    stage.classList.remove('no-art','partial-art');
     if (current) illustrate();
   }
   on(portrait, 'change', redraw);
@@ -244,8 +253,23 @@ function mount(root, signal) {
   signal.addEventListener('abort', () => { clearInterval(timer); stopEffects?.abort(); }, { once: true });
 
   // Keep the entire story usable before any animation or WebGL code is fetched.
+  const simple = find('[data-simple]');
+  let preferSimple = false, failed = false;
+  try { preferSimple = localStorage.getItem('tin_story_simple') === '1'; } catch {}
+  on(simple, 'click', () => {
+    preferSimple = !staticOnly;
+    failed = false;
+    try { localStorage.setItem('tin_story_simple', preferSimple ? '1' : '0'); } catch {}
+    enhance();
+  });
   function enhance() {
-    const useStatic = reduced.matches || !!navigator.connection?.saveData || !window.WebGL2RenderingContext;
+    const limited = reduced.matches || !!navigator.connection?.saveData || !window.WebGL2RenderingContext;
+    const useStatic = limited || preferSimple || failed;
+    simple.hidden = !!limited;
+    simple.textContent = useStatic ? '3D' : '2D';
+    simple.title = useStatic ? 'Încearcă versiunea 3D' : 'Arată ilustrațiile în 2D';
+    simple.setAttribute('aria-label', simple.title);
+    stage.classList.toggle('simple-art', !!useStatic);
     if (staticOnly === useStatic) return;
     staticOnly = useStatic;
     const initial = current >= .55 ? page : 0;
@@ -261,6 +285,11 @@ function mount(root, signal) {
     // On the cover, only the binding and HTML are needed. Do not initialize a
     // graphics context for visitors who go straight to their tests.
     let ready;
+    const fallback = () => {
+      if (life.aborted) return;
+      failed = true;
+      enhance();
+    };
     const load = async () => {
       illustrate();
       try {
@@ -268,7 +297,7 @@ function mount(root, signal) {
         if (life.aborted) return;
         const canvas = document.createElement('canvas');
         const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
-        if (!gl) return;
+        if (!gl) return fallback();
         gl.getExtension('WEBGL_lose_context')?.loseContext();
         motion = connectMotion(root, life, show, current >= .55 ? page : 0, book.unlocked);
         const { mountBook } = await import('./book.jsx');
@@ -278,11 +307,10 @@ function mount(root, signal) {
             if (life.aborted || renderedPage !== page) return;
             stage.classList.add('is-rendered');
           },
-          onError: () => { stage.classList.remove('is-rendered'); player = null; },
+          onError: () => queueMicrotask(fallback),
         });
       } catch {
-        // A missing optional chunk (e.g. the first offline visit) leaves the static edition intact.
-        stage.classList.remove('is-rendered');
+        fallback();
       }
     };
     prepare = () => ready ??= load();
@@ -304,7 +332,7 @@ function mount(root, signal) {
     if (initial) prepare();
   }
   on(window, 'online', () => {
-    if (stage.classList.contains('no-art')) redraw();
+    if (stage.classList.contains('partial-art')) redraw();
   });
   on(reduced, 'change', enhance);
   on(navigator.connection, 'change', enhance);

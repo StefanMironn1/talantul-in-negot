@@ -360,6 +360,30 @@ function Diorama({ state, textures }) {
     }
   }, -1);
 
+  // Check a small sample once per open spread, while the drawing buffer is valid.
+  // A page with paper and shadows alone contains no saturated inks.
+  useFrame(({ gl, scene, camera }) => {
+    gl.render(scene, camera);
+    if (state.checked || state.fold < .98 || size.width < 8 || size.height < 8) return;
+    state.checked = true;
+    try {
+      const probe = document.createElement('canvas');
+      probe.width = 48;
+      probe.height = 32;
+      const ctx = probe.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(gl.domElement, 0, 0, 48, 32);
+      const rgba = ctx.getImageData(0, 0, 48, 22).data;
+      let ink = 0;
+      for (let i=0; i<rgba.length; i+=4) {
+        const hi = Math.max(rgba[i],rgba[i+1],rgba[i+2]);
+        const lo = Math.min(rgba[i],rgba[i+1],rgba[i+2]);
+        if (rgba[i+3] > 170 && hi > 100 && hi - lo > 65) ink++;
+      }
+      if (ink < 6) state.fail();
+    } catch { state.fail(); }
+  }, 1);
+
   return (
     <group ref={world}>
       <ambientLight intensity={1.75} />
@@ -459,6 +483,7 @@ export function mountBook(target, { signal, night, progress, page = 1, onReady, 
   const fail = () => { if (!signal.aborted) onError(); };
   const init = context => {
     invalidate = context.invalidate;
+    context.gl.debug.onShaderError = fail;
     context.gl.domElement.addEventListener('webglcontextlost', fail, { once: true, signal });
   };
 
@@ -474,6 +499,7 @@ export function mountBook(target, { signal, night, progress, page = 1, onReady, 
       age: 0, lift: [0, 0, 0], goals: [0, 0, 0],
       draw() { if (state === active) draw(); },
       swell() { if (state === active) swell(); },
+      fail() { if (state === active) fail(); },
       ready() {
         if (signal.aborted || state !== active) return;
         disposeExcept(keys);
