@@ -2,7 +2,7 @@
 (() => {
 "use strict";
 /* ---------- Categorii ---------- */
-const SET1 = 20, SET2 = 35, TEST_COUNT = 45;
+const SET1 = 20, SET2 = 35, MIXED_END = 45, PER_BOOK = 5, TEST_COUNT = MIXED_END + 3 * PER_BOOK;
 const CATS = [
   {id:"p",     name:"Preșcolari – Clasa 1", short:"Preșcolari – Cl. 1", ic:"P–1",  nt:"iuda",     ntName:"Iuda",     verses:"p",     maxD:1, tests:TEST_COUNT, color:"#B7791F", grad:"#B7791F"},
   {id:"c23",   name:"Clasele 2–3",          short:"Clasele 2–3",        ic:"2–3",  nt:"iuda",     ntName:"Iuda",     verses:"p",     maxD:2, tests:TEST_COUNT, color:"#A8455E", grad:"#A8455E"},
@@ -175,10 +175,11 @@ function testsFor(catId) {
     list.push({cat: catId, n, title, seg, set: set2 ? 2 : 1, tf, mc, mt, ms, ov, lvl: avg < 1.5 ? 1 : avg < 2.05 ? 2 : 3});
   }
   mixedTests(cat, list, usage, vlist);
+  singleBookTests(cat, list);
   for (const test of list) {
     const questions = [...test.tf, ...test.mc, test.mt, ...test.ms];
     test.books = ["1 Samuel", "2 Samuel", cat.ntName].filter(name => questions.some(q => q.ref.includes(name)));
-    if (test.seg < 0 && test.set !== 3) test.title = "Recapitulare · " + test.books.join(" · ");
+    if (test.seg < 0 && test.n <= SET2) test.title = "Recapitulare · " + test.books.join(" · ");
   }
   return TESTS[catId] = list;
 }
@@ -196,7 +197,7 @@ function mixedTests(cat, list, prior, verses) {
       !(q.w === 3 && q.d === 3 && cat.maxD < 3) &&
       q.ref.startsWith(book) && !(b === 0 && q.ref.includes("2 Samuel"))), rng)])));
   const title = sources.join(" · ");
-  for (let n = SET2 + 1; n <= cat.tests; n++) {
+  for (let n = SET2 + 1; n <= MIXED_END; n++) {
     const index = n - SET2 - 1;
     const refs = new Set(), texts = new Set();
     function take(type, b, slot = 0, target) {
@@ -238,6 +239,51 @@ function mixedTests(cat, list, prior, verses) {
     list.push({cat:cat.id, n, title, seg:-1, set:3, tf:shuffle(tf,rng), mc:shuffle(mc,rng),
       mt, ms:shuffle(ms,rng), ov, lvl:avg < 1.5 ? 1 : avg < 2.05 ? 2 : 3});
   }
+}
+
+// Numerele 1–45 sunt deja folosite în istoricul local și în clasament.
+// Cele trei serii pe cărți au câte cinci numere permanente, începând de la 46.
+function singleBookTests(cat, list) {
+  const sources = ["1 Samuel", "2 Samuel", cat.ntName];
+  sources.forEach((name, bookIndex) => {
+    const source = prep(bookIndex < 2 ? "sam" : cat.nt);
+    const random = rngFor("pe-carti:" + cat.id + ":" + name);
+    const onlyThisBook = q => q.ref === name || (q.ref.startsWith(name + " ") &&
+      passages(q.ref).every(p => p.name === name));
+    const pool = Object.fromEntries(["tf","mc","mt","ms"].map(type =>
+      [type, shuffle(source[type].filter(onlyThisBook), random)]));
+    const uses = new Map();
+    const falseCount = Math.min(5, Math.floor(pool.tf.filter(q => !q.ans).length / PER_BOOK));
+    for (let i=0; i<PER_BOOK; i++) {
+      const n = MIXED_END + bookIndex * PER_BOOK + i + 1;
+      const ov = window.BOOK_VERSES[name].slice(i * 3, i * 3 + 3);
+      const refs = new Set(ov.map(v => v.ref)), prompts = new Set();
+      function pick(type, count, truth) {
+        const picked = [];
+        for (let j=0; j<count; j++) {
+          let best, lowest = Infinity;
+          for (const q of pool[type]) {
+            if (prompts.has(q.text) || (truth != null && truth !== q.ans)) continue;
+            const cost = (uses.get(q.id) || 0) * 100 + (refs.has(q.ref) ? 20 : 0)
+              + Math.max(0, q.d - cat.maxD) * 6;
+            if (cost < lowest) { best=q; lowest=cost; }
+          }
+          if (!best) throw new Error("Întrebări insuficiente în " + name + " / " + type);
+          picked.push(best);
+          uses.set(best.id, (uses.get(best.id) || 0) + 1);
+          refs.add(best.ref);
+          prompts.add(best.text);
+        }
+        return picked;
+      }
+      const mt = pick("mt",1)[0], ms = pick("ms",3);
+      const tf = shuffle([...pick("tf",10 - falseCount,true), ...pick("tf",falseCount,false)],random);
+      const mc = pick("mc",10);
+      const avg = [...tf,...mc,...ms].reduce((sum,q) => sum + q.d, 0) / 23;
+      list.push({cat:cat.id, n, title:name + " · Testul " + (i+1), book:name, bookIndex,
+        number:i+1, seg:-1, set:4, tf, mc, mt, ms, ov, lvl:avg < 1.5 ? 1 : avg < 2.05 ? 2 : 3});
+    }
+  });
 }
 
 /* ---------- Împărțirea versetelor în fragmente ---------- */
@@ -369,5 +415,5 @@ const countItems = (items, ans) => items.reduce((acc, it, i) => {
   else if (answered(it, ans[i])) acc.done += 1;
   return acc;
 }, {done:0, total:0});
-window.TIN = {SET1, SET2, passages, prep, VERSE_MODES, makeVerseSession, CATS, CAT, TOTAL_TESTS, SECTIONS, ENC, rngFor, shuffle, SEGS, testsFor, makeSession, scoreAll, answered, countItems, splitVerse};
+window.TIN = {SET1, SET2, MIXED_END, PER_BOOK, passages, prep, VERSE_MODES, makeVerseSession, CATS, CAT, TOTAL_TESTS, SECTIONS, ENC, rngFor, shuffle, SEGS, testsFor, makeSession, scoreAll, answered, countItems, splitVerse};
 })();

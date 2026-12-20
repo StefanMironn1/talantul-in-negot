@@ -9,7 +9,7 @@ const read = f => readFileSync(join(__dirname, '../public/js', f), 'utf8');
 const sandbox = {};
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-for (const name of ['data/bank_sam','data/bank_nt','data/bank_extra','data/bank_extra2','data/bank_extra3','data/verses','engine']) {
+for (const name of ['data/bank_sam','data/bank_nt','data/bank_extra','data/bank_extra2','data/bank_extra3','data/verses','data/book_verses','engine']) {
   vm.runInContext(read(name + '.js'), sandbox);
 }
 const { CATS, testsFor, makeSession, scoreAll, countItems, makeVerseSession, prep, passages } = sandbox.TIN;
@@ -51,6 +51,18 @@ test('testele 1–35 păstrează întrebările, ordinea și cheile de răspuns d
     .map(it => [it.q.id??it.q.ref,it.correct??it.q.ans,it.order,it.rorder])));
   assert.equal(createHash('sha256').update(JSON.stringify(legacy)).digest('hex'),'01926c8d97a39ad60ccd30c054146b1c03d5498c2fe4d9cf414ec751916d9781');
 });
+test('toate cele 360 de teste deja publicate rămân identice', () => {
+  const prior = CATS.map(c=>testsFor(c.id).slice(0,45).map(t=>makeSession(c.id,t.n).items));
+  assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'),'033e102c84373d452304885356a2bc9d68407ae9789138856860ba316b0e1663');
+});
+test('cinci teste pe carte, fără exerciții sau versete repetate în serie', () => {
+  for(const c of CATS)for(let b=0;b<3;b++){
+    const list=testsFor(c.id).filter(t=>t.bookIndex===b);
+    assert.equal(list.length,5);
+    assert.equal(new Set(list.flatMap(t=>[...t.tf,...t.mc,t.mt,...t.ms].map(q=>q.id))).size,120);
+    assert.equal(new Set(list.flatMap(t=>t.ov.map(v=>v.ref))).size,15);
+  }
+});
 function answer(it) {
   if (it.sec==='tf') return it.q.ans;
   if (it.sec==='ms') return {none:!it.correct.length,sel:it.correct};
@@ -61,7 +73,7 @@ test('toate testele, simulările și exercițiile pe versete se notează corect'
   assert.equal(CATS.length,8);
   for (const c of CATS) {
     const list=testsFor(c.id),seen=new Set();
-    assert.equal(list.length,45);
+    assert.equal(list.length,60);
     assert.equal(c.ntName,books[c.id]);
     const memory=sandbox.VERSES[c.verses];
     assert.equal(new Set(memory.map(v=>v.ref)).size,10);
@@ -74,13 +86,30 @@ test('toate testele, simulările și exercițiile pe versete se notează corect'
       assert.equal(scoreAll(items,answers).total,100,id);
       assert.equal(scoreAll(items,[]).total,0,id);
       assert.equal(t.ov.length,3,id);
-      assert.ok(t.ov.every(v=>memory.includes(v)),id);
-      assert.ok(t.books.includes(c.ntName),id);
+      if(!t.book){
+        assert.ok(t.ov.every(v=>memory.includes(v)),id);
+        assert.ok(t.books.includes(c.ntName),id);
+      }
       const questions=items.filter(it=>it.sec!=='or').map(it=>it.q);
       assert.equal(new Set(questions.map(q=>q.text)).size,24,id);
       for(const q of questions) {
         reference(q.ref);
         assert.ok(['sam',c.nt].includes(q.src),id);
+      }
+      if(t.n>45){
+        const expected=['1 Samuel','2 Samuel',c.ntName][Math.floor((t.n-46)/5)];
+        assert.equal(t.book,expected,id);
+        assert.deepEqual(Array.from(t.books),[expected]);
+        for(const it of items){
+          const ps=passages(it.q.ref);
+          assert.ok(it.q.ref===expected || ps.length && ps.every(p=>p.name===expected),id+' / '+it.q.ref);
+          if(it.sec==='or'){
+            const {book,chapter,verses}=ps[0];
+            const txt=bible[book] ??= JSON.parse(read('data/bib/'+book+'.json'));
+            assert.equal(it.q.text,txt[chapter-1][verses[0]-1],id);
+          }
+        }
+        continue;
       }
       if(t.n<=35)continue;
       assert.equal(t.set,3,id);

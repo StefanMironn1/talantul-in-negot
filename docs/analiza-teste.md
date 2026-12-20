@@ -1,5 +1,13 @@
 # Talantul în Negoț 2027 · Analiza testelor
 
+## Testele pe cărți și simulările de concurs
+
+Fiecare dintre cele 8 categorii are acum 60 de teste, în total 480. „Pe cărți” oferă 5 teste din 1 Samuel, 5 din 2 Samuel și 5 din epistola grupei. Cele 120 de teste adăugate folosesc întrebări din banca existentă. Fiecare serie folosește 120 de exerciții distincte și 15 versete pentru ordonare din cartea aleasă. Aceste versete pentru antrenament nu modifică lista oficială de memorat.
+
+„Simulări” cuprinde 10 teste pe toate cele trei cărți ale categoriei. Modul de concurs pornește implicit cu 60 de minute. Testele mixte 1–35 se găsesc în „Arhivă”. S-au păstrat identificatorii și conținutul primelor 45 de teste, pentru continuitatea rezultatelor. Testele pe cărți folosesc identificatorii interni 46–60 și sunt numerotate de la 1 la 5 pentru fiecare carte.
+
+## Analiza inițială a testelor 1–45
+
 **360 de teste la secțiunea Clasic, câte 45 în fiecare categorie.** Am păstrat ordinea și cheia de răspuns din testele 1–35 și am adăugat simulările 36–45. Fiecare simulare nouă include 1 Samuel, 2 Samuel și epistola grupei. Cele 32 de antrenamente pe versete rămân separate.
 
 ## Ce cărți apar în teste
