@@ -1,6 +1,26 @@
 # Talantul în Negoț 2027 · Analiza testelor
 
-## Testul 6 · Întrebări noi pe fiecare carte
+## 105 teste în fiecare categorie
+
+Pagina categoriei se deschide la seria inițială, cu toate testele 1–35. Cele trei secțiuni indică separat câte teste s-au încheiat. Progresul total numără testele distincte, inclusiv încercările finalizate cu zero puncte. Antrenamentele pe versete rămân separate.
+
+| Secțiune | Număr de teste | Identificatori |
+|---|---:|---|
+| Teste 1–35 | 35 | 1–35 |
+| Simulări | 10 | 36–45 |
+| 1 Samuel | 20 | 46–50, 61 și din 3 în 3 până la 103 |
+| 2 Samuel | 20 | 51–55, 62 și din 3 în 3 până la 104 |
+| Epistola categoriei | 20 | 56–60, 63 și din 3 în 3 până la 105 |
+
+Biblioteca are 840 de teste repartizate în 8 categorii. Grupele care studiază aceeași carte folosesc material comun. Pe fiecare dintre cele șapte cărți am adăugat 14 seturi de exerciții. Fiecare combină opt exerciții noi cu 16 de recapitulare, plus trei versete de ordonat. Potrivirea are cinci perechi, astfel încât totalul rămâne 31 de itemi și 100 de puncte. În total sunt 784 de exerciții noi, dintre care 98 de întrebări de înțelegere și 686 construite pe fragmente de text. Unele pasaje și întrebări de recapitulare revin, mai ales în Iuda.
+
+Am confruntat cele 1.312 versete distincte din testele 64–105 cu modulul VDCC folosit anterior. După normalizarea diacriticelor, punctuației și literelor mari, cuvintele coincid. Testele automate verifică și răspunsurile exercițiilor pe text. Verificarea automată a pasajelor nu certifică interpretarea fiecărei întrebări de recapitulare.
+
+Istoricul din `tin_hist` și încasările din `tin_reward_*` păstrează cheile existente. La trecerea la alt test, răspunsurile parțiale din `tin_cur` se păstrează local sub `tin_draft:<categorie>:<număr>`. Copilul poate reveni din lista testelor. Timpul de concurs continuă să curgă. Aceste date rămân în același browser și pe aceeași adresă. Clasamentul păstrează separat rezultatele trimise cu nume.
+
+La publicare se aplică `docs/teste-105-clasament.sql` pentru limita de 105 a funcției de înregistrare. Nu se modifică rezultatele existente. Rulați `node --test tests/*.test.cjs` și `npm run build` înainte de lansare.
+
+## Etapa anterioară · Testul 6 · Întrebări noi pe fiecare carte
 
 Fiecare categorie are acum 63 de teste. Sunt 18 pe cărți, 10 simulări și 35 în arhivă, în total 504 pentru cele opt categorii. Primele 60 ale fiecărei grupe au rămas neschimbate. Identificatorii 61, 62 și 63 corespund testului 6 din 1 Samuel, 2 Samuel și epistola grupei. Cele 7 teste originale sunt disponibile în 24 de locuri, fiindcă mai multe grupe studiază aceleași cărți.
 
